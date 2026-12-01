@@ -1,10 +1,11 @@
 <div align="center">
 
-<img src="repo-assets/icon.png" alt="AuraBeats" width="112" height="112" />
+<img src="repo-assets/icon.png" alt="AuraBeats" width="120" height="120" />
 
 # AuraBeats
 
-**Music and video, beautifully simple.**<br/>
+### Music and video, beautifully simple.
+
 Songs and YouTube in one calm, free player — no account, no subscription.
 
 <br/>
@@ -13,70 +14,88 @@ Songs and YouTube in one calm, free player — no account, no subscription.
 &nbsp;
 [![Download for Android](https://img.shields.io/badge/Download-Android_APK-1e293b?style=for-the-badge&logo=android&logoColor=3ddc84)](https://github.com/jakariatanjim-svg/aurabeats/releases/latest)
 
+![Free](https://img.shields.io/badge/Free-forever-10b981?style=flat-square)
+![No sign-up](https://img.shields.io/badge/No-sign--up-6366f1?style=flat-square)
+![Ad-free video on Android](https://img.shields.io/badge/Ad--free_video-Android-f43f5e?style=flat-square)
+![Up to 4K](https://img.shields.io/badge/Video-up_to_4K-0ea5e9?style=flat-square)
+
 <sub>Web&nbsp;&nbsp;·&nbsp;&nbsp;Android&nbsp;&nbsp;·&nbsp;&nbsp;Installable on PC and Mac</sub>
+
+<br/>
+
+[Overview](#-overview)&nbsp;&nbsp;•&nbsp;&nbsp;[Highlights](#-highlights)&nbsp;&nbsp;•&nbsp;&nbsp;[Get started](#-get-started)&nbsp;&nbsp;•&nbsp;&nbsp;[YouTube account](#-youtube-account-optional)&nbsp;&nbsp;•&nbsp;&nbsp;[Privacy](#-privacy)
 
 </div>
 
 <br/>
 
-## Overview
+## 🎧 Overview
 
 AuraBeats brings full-length songs and YouTube videos together in a single, uncluttered player. Search once, tap, and listen — on the web, as an installed app on your computer, or on Android. It opens on the side you used last, Music or Video.
 
 Everything personal — favourites, playlists, history and followed channels — stays on your own device. If you like, sign in with your YouTube account to bring your subscriptions, likes and playlists along.
 
+<table>
+  <tr>
+    <td align="center" width="25%"><b>🎵 Music</b><br/><sub>Full-length songs and a “For You” mix</sub></td>
+    <td align="center" width="25%"><b>🎬 Video</b><br/><sub>YouTube, Shorts and channels</sub></td>
+    <td align="center" width="25%"><b>📴 Offline</b><br/><sub>Save and play without internet on Android</sub></td>
+    <td align="center" width="25%"><b>🔒 Private</b><br/><sub>Your data stays on your device</sub></td>
+  </tr>
+</table>
+
 <br/>
 
-## Highlights
+## ✨ Highlights
 
 <table>
   <tr>
     <td width="50%" valign="top">
-      <h3>Music</h3>
+      <h3>🎵 Music</h3>
       Full-length songs from YouTube Music, with a “For You” mix built from the songs you love. More catalogues — JioSaavn, SoundCloud, Audius, Jamendo and the Internet Archive — live in their own <i>Other Sources</i> tab. When the queue ends, <b>Autoplay</b> can carry on with similar songs.
     </td>
     <td width="50%" valign="top">
-      <h3>Video</h3>
+      <h3>🎬 Video</h3>
       Switch to Video at any time. The Android app plays YouTube ad-free, in every available quality up to 4K. On a computer, rest the mouse on a video for a quick preview. Follow channels and pick up where you left off.
     </td>
   </tr>
   <tr>
     <td valign="top">
-      <h3>Offline listening</h3>
+      <h3>📴 Offline listening</h3>
       On Android, save songs and videos inside the app and play them without an internet connection.
     </td>
     <td valign="top">
-      <h3>Synced lyrics</h3>
+      <h3>🎤 Synced lyrics</h3>
       Follow timed lyrics when a matching version is available, scroll freely and return to the current line with <b>Sync</b>. On phones, swipe left in the full player to open lyrics; swipe either way to return. If timing cannot be matched confidently, available lyrics appear as plain text.
     </td>
   </tr>
   <tr>
     <td valign="top">
-      <h3>Downloads</h3>
+      <h3>⬇️ Downloads</h3>
       On Android, save songs (M4A) and videos (MP4) with cover art and titles, neatly sorted into <code>Download/AuraBeats</code>.
     </td>
     <td valign="top">
-      <h3>Your look</h3>
+      <h3>🎨 Your look</h3>
       Two designs, Material (Material 3 Expressive style) and Liquid Glass, in light or dark, with your own accent colour. Liquid Glass has a moving, accent-coloured backdrop; the full music player has separate artwork-coloured lighting that pauses with the song. Turn <b>Blur</b> off in Settings for solid surfaces.
     </td>
   </tr>
   <tr>
     <td valign="top">
-      <h3>Share to AuraBeats</h3>
+      <h3>📲 Share to AuraBeats</h3>
       On Android, tap <b>Share</b> on any video in the YouTube app and choose <b>Play in AuraBeats</b> — it opens right in the app. On the web, paste a YouTube link into search to play it.
     </td>
     <td valign="top">
-      <h3>Better on the web</h3>
+      <h3>🧩 Better on the web</h3>
       With the free AuraBeats Connector extension, videos play directly in the site's own player — including ones YouTube doesn't allow on other sites — and missing channel pictures are filled in.
     </td>
   </tr>
   <tr>
     <td valign="top">
-      <h3>Shorts</h3>
+      <h3>📱 Shorts</h3>
       Browse Shorts by swiping, scrolling or using the arrow keys. On a computer, channel details sit to the left and actions to the right, keeping the video clear. Use the full-screen button, <b>F</b> or a double-click for browser full screen; <b>Esc</b> exits. Captions, playback speed and seek previews are available where supported. Shorts also appear in search and on Home.
     </td>
     <td valign="top">
-      <h3>Share and links</h3>
+      <h3>🔗 Share and links</h3>
       Share opens a simple pop-up with the link and quick buttons for WhatsApp, Facebook, X, Telegram and more. Small <b>Play in YouTube</b> and <b>Play in YouTube Music</b> links sit next to what's playing, and the address bar always holds a working YouTube link to the video or Short on screen.
     </td>
   </tr>
@@ -84,7 +103,7 @@ Everything personal — favourites, playlists, history and followed channels —
 
 <br/>
 
-## Search and playback
+## 🔍 Search and playback
 
 - **Search when you choose.** Type a song, artist or video, then press **Enter**. Suggestions help you finish a query; recent searches can be removed individually.
 - **Real search trends.** **Trending searches · Google** shows regional Google Search trends, not YouTube rankings or a music-only chart. The list is hidden when fresh data is unavailable.
@@ -94,7 +113,7 @@ Everything personal — favourites, playlists, history and followed channels —
 
 <br/>
 
-## Get started
+## 🚀 Get started
 
 | Platform | How |
 | :-- | :-- |
@@ -130,7 +149,7 @@ Everything personal — favourites, playlists, history and followed channels —
 
 <br/>
 
-## YouTube account (optional)
+## 👤 YouTube account (optional)
 
 AuraBeats works fully without an account. Signing in adds your own YouTube to it:
 
@@ -178,7 +197,7 @@ To use another Google account, sign in to it on YouTube in the same browser (or 
 
 <br/>
 
-## Privacy
+## 🔒 Privacy
 
 - **No account needed.** Nothing to sign up for. The optional YouTube sign-in stays on your device or browser.
 - **On your device.** Favourites, playlists, history and follows are stored locally and can be cleared in Settings at any time.
@@ -187,7 +206,7 @@ To use another Google account, sign in to it on YouTube in the same browser (or 
 
 <br/>
 
-## Credits
+## 🙏 Credits
 
 Music and videos are provided by their respective creators and catalogues. Lyrics come from YouTube Music where available, with [LRCLIB](https://lrclib.net/) as a fallback; regional search trends come from [Google Trends](https://trends.google.com/trending). AuraBeats is not affiliated with YouTube, Google or these providers.
 
