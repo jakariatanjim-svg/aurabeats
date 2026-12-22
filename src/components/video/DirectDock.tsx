@@ -99,9 +99,8 @@ export function DirectDock({
       return;
     }
     const scroller = document.getElementById("ab-scroll");
-    let raf = 0;
     let last = "";
-    const tick = () => {
+    const update = () => {
       const slot = dockRefs.slot;
       if (slot && !document.fullscreenElement) {
         const r = slot.getBoundingClientRect();
@@ -121,11 +120,26 @@ export function DirectDock({
           st.visibility = r.width && top < r.height && bottom < r.height ? "visible" : "hidden";
         }
       }
-      raf = requestAnimationFrame(tick);
     };
-    tick();
+    // Follow the slot on scroll / resize / slot-size changes. A per-frame rAF
+    // loop ran 60× a second forever, doing layout reads on every frame — heavy
+    // exactly while the video plays.
+    const schedule = () => void requestAnimationFrame(update);
+    update();
+    window.addEventListener("scroll", schedule, true);
+    window.addEventListener("resize", schedule);
+    const ro = new ResizeObserver(schedule);
+    ro.observe(scroller || box);
+    if (dockRefs.slot) ro.observe(dockRefs.slot);
+    // the watch page reserves the slot a moment after this runs: catch it once
+    const late = window.setTimeout(schedule, 0);
     glide();
-    return () => cancelAnimationFrame(raf);
+    return () => {
+      window.removeEventListener("scroll", schedule, true);
+      window.removeEventListener("resize", schedule);
+      ro.disconnect();
+      window.clearTimeout(late);
+    };
   }, [mode, musicBar, miniW, mobileNav]);
 
   const lastSave = useRef(0);
