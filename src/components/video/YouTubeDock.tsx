@@ -1267,9 +1267,10 @@ function DockPlayer({ navigate, musicBar }: { navigate: (r: RouteKey) => void; m
   }, [mode, call]);
 
   // Mouse wheel over the volume control (speaker icon + bar) = volume ±10 %
-  // (PC). Anywhere else on the video the wheel does nothing special, so the
-  // page scrolls as usual. Native listener: React's wheel handler is passive
-  // and couldn't stop the page from scrolling while over the control.
+  // (PC). Anywhere else on the video the wheel scrolls the page — the dock is
+  // a fixed overlay, so the scroll container is scrolled manually here. Native
+  // listener: React's wheel handler is passive and couldn't stop the page from
+  // scrolling while over the control.
   const volRef = useRef(setVolume);
   volRef.current = setVolume;
   const fxRef = useRef(setVolFx);
@@ -1279,11 +1280,17 @@ function DockPlayer({ navigate, musicBar }: { navigate: (r: RouteKey) => void; m
     const box = boxRef.current;
     if (!box || !showVolumeUi || mode === "mini") return;
     const onWheel = (e: WheelEvent) => {
-      if (!e.deltaY || !(e.target as HTMLElement | null)?.closest("[data-volume]")) return;
+      if (!e.deltaY) return;
+      const target = e.target as HTMLElement | null;
+      if (target?.closest("[data-volume]")) {
+        e.preventDefault();
+        const n = Math.max(0, Math.min(100, Math.round(volNow.current / 10) * 10 + (e.deltaY < 0 ? 10 : -10)));
+        volRef.current(n);
+        fxRef.current({ v: n, key: Date.now() });
+        return;
+      }
       e.preventDefault();
-      const n = Math.max(0, Math.min(100, Math.round(volNow.current / 10) * 10 + (e.deltaY < 0 ? 10 : -10)));
-      volRef.current(n);
-      fxRef.current({ v: n, key: Date.now() });
+      document.getElementById("ab-scroll")?.scrollBy({ top: e.deltaY });
     };
     box.addEventListener("wheel", onWheel, { passive: false });
     return () => box.removeEventListener("wheel", onWheel);
