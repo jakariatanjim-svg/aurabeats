@@ -585,16 +585,23 @@ export function VideoPlayer({ details, startAt = 0, musicPlaying, onPlayStart, o
   }, [mini, seek, playBoth]);
 
   // Mouse wheel over the volume control (speaker + bar) = volume ±10 % (PC).
-  // Elsewhere on the video the wheel scrolls the page as usual.
+  // Elsewhere on the video the wheel scrolls the page — the player is a fixed
+  // overlay, so the scroll container is scrolled manually here.
   useEffect(() => {
     const box = boxRef.current;
     if (!box || !showVolumeUi || mini) return;
     const onWheel = (e: WheelEvent) => {
-      if (!e.deltaY || !(e.target as HTMLElement | null)?.closest("[data-volume]")) return;
+      if (!e.deltaY) return;
+      const target = e.target as HTMLElement | null;
+      if (target?.closest("[data-volume]")) {
+        e.preventDefault();
+        setVolume((v: number) => Math.max(0, Math.min(1, Math.round(v * 10) / 10 + (e.deltaY < 0 ? 0.1 : -0.1))));
+        setMuted(false);
+        poke();
+        return;
+      }
       e.preventDefault();
-      setVolume((v: number) => Math.max(0, Math.min(1, Math.round(v * 10) / 10 + (e.deltaY < 0 ? 0.1 : -0.1))));
-      setMuted(false);
-      poke();
+      document.getElementById("ab-scroll")?.scrollBy({ top: e.deltaY });
     };
     box.addEventListener("wheel", onWheel, { passive: false });
     return () => box.removeEventListener("wheel", onWheel);
