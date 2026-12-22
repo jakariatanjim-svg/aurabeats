@@ -273,6 +273,7 @@ export function VideoPlayer({ details, startAt = 0, musicPlaying, onPlayStart, o
 
   const playBoth = useCallback(async () => {
     wantPlay.current = true;
+    videoHeld.current = false;
     const a = audioRef.current;
     const v = videoRef.current;
     try {
@@ -450,6 +451,9 @@ export function VideoPlayer({ details, startAt = 0, musicPlaying, onPlayStart, o
 
   // Dual mode: keep the muted video glued to the audio clock.
   const resync = useRef(0);
+  /** set when the background pause stopped the picture; it stays stopped
+   *  until the user plays again — returning to the tab must not restart it */
+  const videoHeld = useRef(false);
   useEffect(() => {
     if (!dual) return;
     const a = audioRef.current;
@@ -521,7 +525,7 @@ export function VideoPlayer({ details, startAt = 0, musicPlaying, onPlayStart, o
       } else if (v.playbackRate !== a.playbackRate) {
         v.playbackRate = a.playbackRate;
       }
-      if (v.paused && wantPlay.current) void v.play().catch(() => {});
+      if (v.paused && wantPlay.current && !videoHeld.current) void v.play().catch(() => {});
     }, 250);
 
     return () => {
@@ -650,8 +654,9 @@ export function VideoPlayer({ details, startAt = 0, musicPlaying, onPlayStart, o
 
   // Background: in dual mode stop decoding video while hidden for a while
   // (keeps the audio going — background listening). A quick look at another
-  // tab keeps the picture running, so coming back needs no reload; after a
-  // longer time the picture catches up without stopping the sound.
+  // tab keeps the picture running, so coming back needs no reload. After a
+  // longer time the picture is held until the user resumes it: coming back
+  // to the tab must not restart a stopped video, nor jump it forward.
   useEffect(() => {
     if (!dual) return;
     let pauseTimer: ReturnType<typeof setTimeout> | undefined;
@@ -662,13 +667,23 @@ export function VideoPlayer({ details, startAt = 0, musicPlaying, onPlayStart, o
       clearTimeout(pauseTimer);
       if (document.hidden) {
         if (document.pictureInPictureElement === v || pip.active) return;
+        videoHeld.current = false;
         pauseTimer = setTimeout(() => {
-          if (document.hidden && !pip.active) v.pause();
+          if (document.hidden && !pip.active) {
+            videoHeld.current = true;
+            v.pause();
+          }
         }, 10000);
         return;
       }
       if (a.paused) return;
       v.playbackRate = a.playbackRate;
+      // The background pause stopped the picture: leave it stopped until the
+      // user plays again — no restart, no catch-up jump on returning.
+      if (videoHeld.current) {
+        videoHeld.current = false;
+        return;
+      }
       if (v.paused || Math.abs(v.currentTime - a.currentTime) > 0.8) {
         resync.current = Date.now();
         if (Math.abs(v.currentTime - a.currentTime) > 0.3) v.currentTime = a.currentTime + 0.25;
