@@ -44,6 +44,18 @@ let ready = setupHeaders().catch(() => undefined);
 chrome.runtime.onStartup.addListener(() => (ready = setupHeaders().catch(() => undefined)));
 chrome.runtime.onInstalled.addListener(() => (ready = setupHeaders().catch(() => undefined)));
 
+/* ---------------- keep the worker awake ---------------- */
+
+// Pages hold one long-lived port each. A connected port keeps this service
+// worker running, so the website's requests are answered without the popup
+// (or anything else) having to be open. The ports carry no messages.
+const livePorts = new Set();
+chrome.runtime.onConnect.addListener((port) => {
+  if (port.name !== "aurabeats-page") return;
+  livePorts.add(port);
+  port.onDisconnect.addListener(() => livePorts.delete(port));
+});
+
 async function sha1(s) {
   const buf = await crypto.subtle.digest("SHA-1", new TextEncoder().encode(s));
   return [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, "0")).join("");
