@@ -68,13 +68,11 @@
   --snow-radius: var(--panel-radius, 24px);
   --snow-clip: 36px;
 }
-[data-season="winter"] .ab-sidebar { --snow-radius: var(--shell-radius, 32px); --snow-clip: 42px; }
 [data-season="winter"] .ab-navbar { --snow-radius: 0px; --snow-clip: 9px; }
 
-/* A full snow rim that hugs the rounded top curve (and runs a little way down
-   both sides), never shrinking or floating inside the corner. The mask keeps a
-   band along the border; the clip keeps the top curve intact. */
-[data-season="winter"] :is(.ab-sidebar, .surface-raised.relative)::after {
+/* A snow rim along the rounded top of floating panels (the left menu stays
+   completely clear of snow). */
+[data-season="winter"] .surface-raised.relative::after {
   content: "";
   position: absolute;
   z-index: 2;
