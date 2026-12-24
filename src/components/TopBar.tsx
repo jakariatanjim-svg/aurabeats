@@ -147,8 +147,8 @@ export function TopBar({
         className={cn("focus-ring flex min-w-0 shrink items-center gap-2.5 rounded-2xl md:hidden", resultsBar && "hidden")}
         aria-label="AuraBeats — go to home"
       >
-        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-[#3b82f6] to-[#22d3ee] text-white shadow-[0_8px_20px_-6px_rgba(59,130,246,0.5)]">
-          <WaveformLogo className="h-5 w-5" />
+        <span className="ab-season-logo flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-2xl text-white">
+          <WaveformLogo className="h-full w-full" />
         </span>
         <span className="min-w-0 flex flex-col items-start leading-tight">
           <span className="truncate text-[15px] font-semibold tracking-tight text-ink">AuraBeats</span>
