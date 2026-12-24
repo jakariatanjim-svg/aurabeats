@@ -44,12 +44,12 @@ export function MobileNav({
               data-active={active ? "true" : undefined}
               aria-current={active ? "page" : undefined}
               className={cn(
-                "ab-navbtn focus-ring relative flex min-h-[4.1rem] flex-col items-center justify-center gap-1 rounded-2xl px-1 py-2 text-[10px] font-semibold transition-all",
-                active ? "bg-accent/14 text-accent shadow-[0_12px_28px_-20px_var(--glow)]" : "text-ink3 hover:bg-ink/[0.05] hover:text-ink",
+                "ab-navbtn focus-ring relative flex min-h-[4.1rem] flex-col items-center justify-center gap-1 rounded-2xl px-1 py-2 text-[11px] font-medium transition-colors",
+                active ? "bg-accent/12 text-accent" : "text-ink3 hover:bg-ink/[0.05] hover:text-ink",
               )}
             >
               <span className="ab-navicon relative">
-                <Icon className={cn("h-[18px] w-[18px] transition-all", active ? "scale-110 text-accent" : "text-current")} />
+                <Icon className="h-[18px] w-[18px]" strokeWidth={1.75} />
                 {key === "favorites" && favoritesCount > 0 && (
                   <span className="absolute -top-1.5 -right-2 min-w-[14px] rounded-full bg-accent px-1 text-[9px] leading-[14px] font-bold text-white">
                     {favoritesCount > 99 ? "99+" : favoritesCount}

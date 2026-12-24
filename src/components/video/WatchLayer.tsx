@@ -289,7 +289,7 @@ export function WatchLayer({ children, musicBar, onMinimize }: { children: React
           onPointerDown={(e) => e.stopPropagation()}
           onPointerUp={(e) => e.stopPropagation()}
           onClick={() => layerControls.toggle?.()}
-          className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-ink active:scale-95"
+          className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-ink active:opacity-80"
         >
           {layer.playing ? <Pause className="h-5 w-5 fill-current" /> : <Play className="h-5 w-5 fill-current" />}
         </button>
@@ -299,7 +299,7 @@ export function WatchLayer({ children, musicBar, onMinimize }: { children: React
           onPointerDown={(e) => e.stopPropagation()}
           onPointerUp={(e) => e.stopPropagation()}
           onClick={close}
-          className="mr-1 flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-ink2 active:scale-95"
+          className="mr-1 flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-ink2 active:opacity-80"
         >
           <X className="h-5 w-5" />
         </button>

@@ -29,7 +29,7 @@ const XLogo = () => (
     <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z" />
   </svg>
 );
-const Letter = ({ c }: { c: string }) => <span className="text-[22px] leading-none font-black">{c}</span>;
+const Letter = ({ c }: { c: string }) => <span className="text-[22px] leading-none font-semibold">{c}</span>;
 
 export function ShareSheet({ open, onClose, target }: { open: boolean; onClose: () => void; target: ShareTarget }) {
   const [copied, setCopied] = useState(false);
@@ -66,7 +66,7 @@ export function ShareSheet({ open, onClose, target }: { open: boolean; onClose: 
             onClick={() => setTimeout(onClose, 0)}
             className="group flex w-16 shrink-0 flex-col items-center gap-1.5 text-[12px] text-ink2"
           >
-            <span className={cn("flex h-14 w-14 items-center justify-center rounded-full text-white transition group-hover:brightness-110 group-active:scale-95", p.bg)}>{p.icon}</span>
+            <span className={cn("flex h-14 w-14 items-center justify-center rounded-full text-white transition group-hover:brightness-110 group-active:opacity-80", p.bg)}>{p.icon}</span>
             {p.name}
           </a>
         ))}

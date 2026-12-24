@@ -58,7 +58,7 @@ export function DeviceMusicView() {
           <Smartphone className="h-12 w-12 text-white/90 drop-shadow" />
         </div>
         <div className="min-w-0 flex-1 text-center sm:text-left">
-          <h2 className="text-3xl font-black tracking-tight text-ink">On this device</h2>
+          <h2 className="text-3xl font-semibold tracking-tight text-ink">On this device</h2>
           {tracks && (
             <p className="mt-1 text-xs text-ink3">
               {tracks.length} {tracks.length === 1 ? "song" : "songs"}

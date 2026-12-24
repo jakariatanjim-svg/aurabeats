@@ -106,7 +106,7 @@ export function LibraryView({ onNavigate }: { onNavigate: (r: RouteKey) => void 
     <div className="space-y-8 pb-4">
       <div className="blur-panel flex flex-wrap items-center justify-between gap-4 p-5">
         <div>
-          <h2 className="text-2xl font-black tracking-tight text-ink">Your library</h2>
+          <h2 className="text-2xl font-semibold tracking-tight text-ink">Your library</h2>
           <p className="mt-1 text-xs text-ink3">
             {playlists.length} playlists · {favorites.length} {saved.signedIn ? "liked" : "favourites"} · {history.length} in history
           </p>
@@ -285,8 +285,8 @@ export function PlaylistDetailView({ playlistId, onBack }: { playlistId: string;
           <PlaylistArt tracks={playlist.tracks} name={playlist.name} />
         </div>
         <div className="min-w-0 flex-1 text-center sm:text-left">
-          <p className="text-[10px] font-bold tracking-[0.2em] text-ink3 uppercase">Playlist</p>
-          <h2 className="mt-1 truncate text-3xl font-black tracking-tight text-ink">{playlist.name}</h2>
+ <p className="text-[10px] font-medium text-ink3 ">Playlist</p>
+          <h2 className="mt-1 truncate text-3xl font-semibold tracking-tight text-ink">{playlist.name}</h2>
           <p className="mt-1 text-xs text-ink3">
             {playlist.tracks.length} tracks · {formatDurationList(playlist.tracks)} · created{" "}
             {relativeTime(playlist.createdAt)}
@@ -440,8 +440,8 @@ export function FavoritesView() {
           <Icon className="h-14 w-14 text-white/90 drop-shadow" />
         </div>
         <div className="min-w-0 flex-1 text-center sm:text-left">
-          <p className="text-[10px] font-bold tracking-[0.2em] text-ink3 uppercase">{saved.signedIn ? "YouTube Music" : "Collection"}</p>
-          <h2 className="mt-1 text-3xl font-black tracking-tight text-ink">{saved.signedIn ? "Liked songs" : "Favourites"}</h2>
+ <p className="text-[10px] font-medium text-ink3 ">{saved.signedIn ? "YouTube Music" : "Collection"}</p>
+          <h2 className="mt-1 text-3xl font-semibold tracking-tight text-ink">{saved.signedIn ? "Liked songs" : "Favourites"}</h2>
           <p className="mt-1 text-xs text-ink3">
             {favorites.length} {favorites.length === 1 ? "track" : "tracks"}
           </p>
@@ -532,10 +532,10 @@ export function DownloadsView() {
       <section className="blur-panel glass-inset rounded-[2rem] px-6 py-8 sm:px-10 sm:py-10">
         <div className="mb-4 inline-flex items-center gap-2 rounded-full border border-line bg-ink/[0.05] px-3.5 py-1.5">
           <DownloadCloud className="h-4 w-4 text-accent" />
-          <span className="text-[11px] font-bold uppercase tracking-[0.16em] text-ink2">Offline Music</span>
+ <span className="text-[11px] font-medium text-ink2">Offline Music</span>
         </div>
         <h1
-          className="text-3xl font-black tracking-tight text-ink sm:text-4xl"
+          className="text-3xl font-semibold tracking-tight text-ink sm:text-4xl"
           data-tip="Saved inside the app; plays without internet"
         >
           Your Downloads

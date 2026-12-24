@@ -94,7 +94,7 @@ export function AboutView() {
         <div className="mx-auto mb-6 flex h-16 w-16 items-center justify-center rounded-3xl bg-gradient-to-br from-[#3b82f6] to-[#22d3ee] text-white shadow-2xl">
           <WaveformLogo className="h-8 w-8" />
         </div>
-        <h1 className="text-4xl font-black tracking-tight text-ink sm:text-5xl">AuraBeats</h1>
+        <h1 className="text-4xl font-semibold tracking-tight text-ink sm:text-5xl">AuraBeats</h1>
         <p className="mx-auto mt-4 max-w-2xl text-base leading-relaxed text-ink2 sm:text-lg">
           A multi-source streaming engine that aggregates the world's audio into one premium web experience. No sign-up. No ads. Just pure sound.
         </p>
@@ -118,7 +118,7 @@ export function AboutView() {
               </div>
               <div className="space-y-1.5">
                 <div className="flex items-center gap-2">
-                  <p className="text-base font-black text-ink">{name}</p>
+                  <p className="text-base font-semibold text-ink">{name}</p>
                   <span className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${bg} ${color}`}>{type}</span>
                 </div>
                 <p className="text-sm leading-relaxed text-ink2">{description}</p>
@@ -198,7 +198,7 @@ export function AboutView() {
       </a>
 
       <section className="blur-panel glass-inset overflow-hidden rounded-[2.5rem] p-8 text-center sm:p-12">
-        <h2 className="text-2xl font-black text-ink sm:text-3xl">Ready to listen?</h2>
+        <h2 className="text-2xl font-semibold text-ink sm:text-3xl">Ready to listen?</h2>
         <p className="mx-auto mt-3 max-w-xl text-sm text-ink2">
           No installation needed. No accounts to manage. AuraBeats runs entirely in your browser and stays ready even offline.
         </p>
@@ -214,7 +214,7 @@ export function AboutView() {
         </div>
       </section>
 
-      <p className="text-center text-[10px] font-medium tracking-widest text-ink3 uppercase opacity-50">
+ <p className="text-center text-[10px] font-medium st text-ink3 opacity-50">
         Built for performance · 2026 AuraBeats
       </p>
     </div>

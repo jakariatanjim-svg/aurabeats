@@ -291,7 +291,7 @@ export function YtLibrary() {
           <a
             href={routeToPath(`channel:${session.channelId}`)}
             data-nav="true"
-            className="ab-chip focus-ring glass-inset flex shrink-0 items-center gap-1.5 rounded-full border border-line bg-ink/[0.03] px-3.5 py-1.5 text-xs font-semibold whitespace-nowrap text-ink2 transition-all duration-200 hover:border-accent/60 hover:text-ink"
+            className="ab-chip focus-ring glass-inset flex shrink-0 items-center gap-1.5 rounded-full border border-line bg-ink/[0.03] px-3.5 py-1.5 text-xs font-semibold whitespace-nowrap text-ink2 transition-colors duration-200 hover:border-accent/60 hover:text-ink"
           >
             <UserRound className="h-3.5 w-3.5" /> Your channel
           </a>
@@ -347,9 +347,9 @@ function Playlists({ onOpen }: { onOpen: (p: YtPlaylist) => void }) {
             <button key={p.id} type="button" onClick={() => onOpen(p)} className="focus-ring group text-left">
               <div className="relative aspect-video overflow-hidden rounded-2xl bg-ink/10">
                 {p.thumbnail && (
-                  <img src={p.thumbnail} alt="" loading="lazy" referrerPolicy="no-referrer" className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105" />
+                  <img src={p.thumbnail} alt="" loading="lazy" referrerPolicy="no-referrer" className="h-full w-full object-cover transition-transform duration-300 group-" />
                 )}
-                <span className="absolute inset-y-0 right-0 flex w-2/5 flex-col items-center justify-center gap-1 bg-black/65 text-[11px] font-bold text-white backdrop-blur-sm">
+                <span className="absolute inset-y-0 right-0 flex w-2/5 flex-col items-center justify-center gap-1 bg-black/65 text-[11px] font-bold text-white ">
                   <ListVideo className="h-4 w-4" />
                   {p.countText}
                 </span>

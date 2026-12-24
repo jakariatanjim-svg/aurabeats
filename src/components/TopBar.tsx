@@ -29,7 +29,7 @@ function ThemeSwitch({ className }: { className?: string }) {
           title={label}
           aria-pressed={theme === key}
           className={cn(
-            "focus-ring flex items-center gap-1.5 rounded-full px-2.5 py-1.5 text-[10px] font-bold transition-all duration-200 sm:px-3 sm:text-[11px]",
+            "focus-ring flex items-center gap-1.5 rounded-full px-2.5 py-1.5 text-[10px] font-bold transition-colors duration-200 sm:px-3 sm:text-[11px]",
             theme === key ? "bg-accent text-white shadow-[0_4px_18px_-6px_var(--glow)]" : "text-ink3 hover:text-ink",
           )}
         >
@@ -77,7 +77,7 @@ function AccentPicker() {
       {open && (
         <Floating anchor={wrapRef} align="right" layerRef={popRef}>
         <div className="blur-panel surface-raised w-[15rem] animate-scale-in p-3.5 shadow-2xl">
-          <p className="mb-2.5 flex items-center gap-1.5 text-[10px] font-bold tracking-[0.16em] text-ink3 uppercase">
+ <p className="mb-2.5 flex items-center gap-1.5 text-[10px] font-medium text-ink3 ">
             <Palette className="h-3 w-3" /> Accent colour
           </p>
           <div className="grid grid-cols-4 gap-2">
@@ -88,7 +88,7 @@ function AccentPicker() {
                 title={a.name}
                 onClick={() => setAccent(a.value)}
                 className={cn(
-                  "focus-ring relative flex h-9 items-center justify-center rounded-xl transition-transform hover:scale-105",
+                  "focus-ring relative flex h-9 items-center justify-center rounded-xl transition-transform ",
                   accent.toLowerCase() === a.value.toLowerCase() && "ring-2 ring-ink",
                 )}
                 style={{ background: `linear-gradient(135deg, ${a.value}, ${a.value}cc)` }}
@@ -151,14 +151,14 @@ export function TopBar({
           <WaveformLogo className="h-5 w-5" />
         </span>
         <span className="min-w-0 flex flex-col items-start leading-tight">
-          <span className="truncate text-[15px] font-black tracking-tight text-ink">AuraBeats</span>
+          <span className="truncate text-[15px] font-semibold tracking-tight text-ink">AuraBeats</span>
           <span className="truncate text-[10px] font-semibold text-ink3">{routeLabel(route)}</span>
         </span>
       </button>
 
       <div className={cn("hidden min-w-0 flex-1", pc ? "lg:block" : "md:block", resultsBar && "md:hidden")}>
         <p
-          className="w-fit max-w-full truncate text-lg font-black tracking-tight text-ink drop-shadow-sm sm:text-xl"
+          className="w-fit max-w-full truncate text-lg font-semibold tracking-tight text-ink drop-shadow-sm sm:text-xl"
           data-tip={video ? `${isNative ? "Ad-free YouTube" : "YouTube"} · ${playbackMethodLabel()}` : undefined}
         >
           {routeLabel(route)}

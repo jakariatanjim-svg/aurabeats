@@ -96,7 +96,7 @@ export function ExtensionCard() {
       </div>
       {progress !== null && (
         <div className="h-1.5 w-full overflow-hidden rounded-full bg-ink/10">
-          <div className="h-full rounded-full bg-accent transition-all duration-200" style={{ width: `${Math.round(progress * 100)}%` }} />
+          <div className="h-full rounded-full bg-accent transition-colors duration-200" style={{ width: `${Math.round(progress * 100)}%` }} />
         </div>
       )}
       <InstallGuide open={guide} onToggle={() => setGuide((g) => !g)} page={page} browser={browser} onCopy={() => void copy()} />
