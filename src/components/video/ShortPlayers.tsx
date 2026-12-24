@@ -3,7 +3,7 @@
  * controls, looping). App: the ad-free streams in a plain <video> (HLS when
  * YouTube offers it, else one file, else picture + sound kept in step).
  */
-import { useEffect, useImperativeHandle, useLayoutEffect, useRef, useState, type Ref } from "react";
+import { useEffect, useImperativeHandle, useRef, useState, type Ref } from "react";
 import { storage } from "@/utils/storage";
 import { getVideo } from "@/services/video/api";
 import { audioFor, type StreamSet } from "@/services/video/types";
@@ -11,7 +11,7 @@ import { attachHls } from "./hls";
 
 import type { ChunkTrack } from "./chunked";
 import { chunkedOk, useChunkedSrc } from "./useChunked";
-import { loadYT, qualityLabel, YT_ERRORS, YTState, type YTPlayer } from "./yt";
+import { loadYT, YT_ERRORS, YTState, type YTPlayer } from "./yt";
 
 export interface ShortChoice {
   id: string;
@@ -53,12 +53,13 @@ const RATES = [0.25, 0.5, 0.75, 1, 1.25, 1.5, 1.75, 2];
 
 /* --------------------------------- website -------------------------------- */
 
-// A vertical video's width at each YouTube quality (1080p = 1080 × 1920).
-const SHORT_WIDTH: Record<string, number> = { tiny: 144, small: 240, medium: 360, large: 480, hd720: 720, hd1080: 1080, hd1440: 1440, hd2160: 2160, hd2880: 2880, highres: 4320 };
-const Q_ORDER = ["highres", "hd2880", "hd2160", "hd1440", "hd1080", "hd720", "large", "medium", "small", "tiny"];
-
+/**
+ * Website Shorts: YouTube's official iframe in a strict 9:16 frame.
+ * No zoom / size hacks — YouTube retired setPlaybackQuality() and chooses
+ * quality from the real player size, so stretching the iframe made Shorts
+ * look like letterboxed normal videos.
+ */
 export function EmbedShort({ id, muted, volume = 1, onState, ref }: ShortPlayerProps) {
-  const box = useRef<HTMLDivElement>(null);
   const host = useRef<HTMLDivElement>(null);
   const p = useRef<YTPlayer | null>(null);
   const cb = useRef({ onState });
@@ -67,21 +68,10 @@ export function EmbedShort({ id, muted, volume = 1, onState, ref }: ShortPlayerP
   mutedRef.current = muted;
   const volRef = useRef(volume);
   volRef.current = volume;
-  const [size, setSize] = useState({ w: 0, h: 0 });
-  const [quality, setQualityPref] = useState(() => storage.get<string>("shorts:quality", "auto"));
   const [cc, setCc] = useState<string | null>(null);
   const ccRef = useRef(cc);
   ccRef.current = cc;
   const tracks = useRef<ShortChoice[]>([]);
-
-  useLayoutEffect(() => {
-    const el = box.current;
-    if (!el) return;
-    const ro = new ResizeObserver(() => setSize({ w: el.clientWidth, h: el.clientHeight }));
-    ro.observe(el);
-    setSize({ w: el.clientWidth, h: el.clientHeight });
-    return () => ro.disconnect();
-  }, []);
 
   useEffect(() => {
     let alive = true;
@@ -216,11 +206,9 @@ export function EmbedShort({ id, muted, volume = 1, onState, ref }: ShortPlayerP
     },
     options: () => {
       const pl = p.current;
-      let levels: string[] = [];
       let rates = RATES;
       let rate = 1;
       try {
-        levels = (pl?.getAvailableQualityLevels() ?? []).filter((q) => SHORT_WIDTH[q]);
         rates = pl?.getAvailablePlaybackRates()?.length ? pl.getAvailablePlaybackRates() : RATES;
         rate = pl?.getPlaybackRate() || 1;
         const list = pl?.getOption("captions", "tracklist");
@@ -229,24 +217,16 @@ export function EmbedShort({ id, muted, volume = 1, onState, ref }: ShortPlayerP
         /* not ready */
       }
       return {
-        qualities: [{ id: "auto", label: "Auto" }, ...Q_ORDER.filter((q) => levels.includes(q)).map((q) => ({ id: q, label: qualityLabel(q) }))],
-        quality,
+        // YouTube's IFrame API no longer supports choosing a quality.
+        qualities: [{ id: "auto", label: "Auto" }],
+        quality: "auto",
         captions: tracks.current,
         caption: cc,
         rates,
         rate,
       };
     },
-    setQuality: (q) => {
-      setQualityPref(q);
-      storage.set("shorts:quality", q);
-      // drop what was buffered at the old size so the change shows at once
-      setTimeout(() => {
-        const pl = p.current;
-        const t = pl?.getCurrentTime() || 0;
-        if (pl && t > 0) pl.seekTo(t, true);
-      }, 350);
-    },
+    setQuality: () => {},
     setCaption: (lang) => {
       const pl = p.current;
       if (!pl) return;
@@ -259,19 +239,9 @@ export function EmbedShort({ id, muted, volume = 1, onState, ref }: ShortPlayerP
     setRate: (r) => p.current?.setPlaybackRate(r),
   }));
 
-  // The player is laid out twice as tall as the box and centred, so YouTube's
-  // own title bar and end screens fall outside it (the picture fits the width
-  // and is unaffected). It is also laid out at the chosen quality's width and
-  // zoomed down to fit: YouTube picks the quality from the player's size.
-  const w = size.w || 1;
-  const h = size.h || 1;
-  const layoutW = quality !== "auto" && SHORT_WIDTH[quality] ? SHORT_WIDTH[quality] : Math.max(w * Math.min(2, window.devicePixelRatio || 1), SHORT_WIDTH.hd720);
-  const k = w / layoutW;
-  const style: React.CSSProperties = { position: "absolute", left: 0, top: -h / 2 / k, width: layoutW, height: (h * 2) / k, zoom: k };
-
   return (
-    <div ref={box} className="absolute inset-0 overflow-hidden">
-      <div ref={host} style={style} className="[&>iframe]:h-full [&>iframe]:w-full" />
+    <div className="absolute inset-0 overflow-hidden">
+      <div ref={host} className="absolute inset-0 [&>iframe]:h-full [&>iframe]:w-full" />
     </div>
   );
 }
