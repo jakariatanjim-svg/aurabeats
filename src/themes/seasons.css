@@ -65,20 +65,40 @@
 }
 
 [data-season="winter"] :is(.ab-sidebar, .ab-navbar, .surface-raised.relative) {
-  --snow-radius: var(--panel-radius, 20px);
+  --snow-radius: var(--panel-radius, 24px);
+  --snow-clip: 36px;
 }
-[data-season="winter"] .ab-sidebar { --snow-radius: var(--shell-radius, 24px); }
-[data-season="winter"] .ab-navbar { --snow-radius: 0px; }
+[data-season="winter"] .ab-sidebar { --snow-radius: var(--shell-radius, 32px); --snow-clip: 42px; }
+[data-season="winter"] .ab-navbar { --snow-radius: 0px; --snow-clip: 9px; }
 
-[data-season="winter"] :is(.ab-sidebar, .ab-navbar, .surface-raised.relative)::after {
+/* A full snow rim that hugs the rounded top curve (and runs a little way down
+   both sides), never shrinking or floating inside the corner. The mask keeps a
+   band along the border; the clip keeps the top curve intact. */
+[data-season="winter"] :is(.ab-sidebar, .surface-raised.relative)::after {
   content: "";
   position: absolute;
   z-index: 2;
-  inset: 0;
+  inset: -1px;
+  pointer-events: none;
+  border-radius: var(--snow-radius);
+  padding: 12px;
+  background:
+    url("/snow-ridge.svg") top left / 240px 12px repeat-x,
+    linear-gradient(180deg, #ffffff 0%, #e6f6ff 55%, rgb(186 230 253 / 0.25) 100%);
+  clip-path: inset(0 0 calc(100% - var(--snow-clip)) 0 round var(--snow-radius));
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  mask-composite: exclude;
+}
+[data-season="winter"] .ab-navbar::after {
+  content: "";
+  position: absolute;
+  z-index: 2;
+  inset: 0 0 auto;
+  height: 9px;
   pointer-events: none;
   background: url("/snow-ridge.svg") top left / 240px 9px repeat-x;
-  clip-path: inset(0 round var(--snow-radius));
-  opacity: 0.95;
 }
 
 [data-season="winter"] :is(.ab-sidebar, .ab-navbar, .blur-panel) {
