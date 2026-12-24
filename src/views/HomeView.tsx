@@ -6,12 +6,16 @@ import { FeedCard, FeedCardSkeleton, FeedRow, FeedRowSkeleton, SquareCard } from
 import { IconButton } from "@/components/ui";
 import { ErrorState } from "@/components/states";
 import { usePlayer } from "@/hooks/usePlayer";
+import { useAppUpdate } from "@/hooks/useAppUpdate";
+import { isNative } from "@/services/video/net";
 
 /** One column on phones (like the YouTube app), more as the screen grows. */
 const GRID = "ab-stagger grid grid-cols-1 gap-x-4 gap-y-7 min-[560px]:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4";
 
 export function HomeView(_props: { onNavigate?: (r: "search") => void }) {
-  const { playAll, history } = usePlayer();
+  const { playAll, history, toast } = usePlayer();
+  // Installed app: check the release feed whenever the home screen is shown.
+  useAppUpdate(isNative, toast);
   // signed in to YouTube: built from your YouTube Music likes
   const saved = useSavedSongs();
   const favorites = saved.tracks;
@@ -155,7 +159,7 @@ function FeedHeader({
   return (
     <div className="mb-4 flex items-end justify-between gap-3">
       <div className="min-w-0">
-        <h2 className="flex items-center gap-2 text-xl font-black tracking-tight text-ink sm:text-2xl">
+        <h2 className="flex items-center gap-2 text-xl font-semibold tracking-tight text-ink sm:text-2xl">
           {icon}
           <span data-tip={subtitle}>{title}</span>
         </h2>
@@ -170,7 +174,7 @@ function FeedHeader({
           <button
             type="button"
             onClick={onPlayAll}
-            className="inline-flex items-center gap-1.5 ab-primary rounded-full px-3.5 py-1.5 text-xs font-bold transition hover:opacity-90 active:scale-95"
+            className="inline-flex items-center gap-1.5 ab-primary rounded-full px-3.5 py-1.5 text-xs font-bold transition hover:opacity-90 active:opacity-80"
           >
             <Play className="h-3 w-3 fill-current" />
             Play all

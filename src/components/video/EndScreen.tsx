@@ -25,7 +25,7 @@ function RoundBtn({ label, onClick, children, big }: { label: string; onClick: (
       title={label}
       onClick={onClick}
       className={cn(
-        "flex items-center justify-center rounded-full bg-black/55 text-white ring-1 ring-white/15 transition hover:bg-black/75 active:scale-95",
+        "flex items-center justify-center rounded-full bg-black/55 text-white ring-1 ring-white/15 transition hover:bg-black/75 active:opacity-80",
         big ? "h-14 w-14" : "h-10 w-10",
       )}
     >
@@ -96,7 +96,7 @@ export function EndScreen({
           <p className="text-[clamp(0.7rem,4cqh,0.85rem)] font-semibold text-white/75">
             {left !== null ? (
               <>
-                Up next in <span className="font-black text-white tabular-nums">{left}</span>
+                Up next in <span className="font-semibold text-white tabular-nums">{left}</span>
               </>
             ) : (
               "Up next"

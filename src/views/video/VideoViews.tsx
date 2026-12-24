@@ -222,14 +222,14 @@ function LocalFollowing(_props: { onNavigate?: (r: RouteKey) => void }) {
 
 /* -------------------------------- Library -------------------------------- */
 
-export function VideoLibraryView() {
-  return useYtSession() ? <YtLibrary /> : <LocalLibrary />;
+export function VideoLibraryView({ initialTab = "history", onNavigate }: { initialTab?: "history" | "later" | "liked" | "playlists"; onNavigate?: (r: RouteKey) => void }) {
+  return useYtSession() ? <YtLibrary initialTab={initialTab} onNavigate={onNavigate} /> : <LocalLibrary initialTab={initialTab === "later" ? "later" : "history"} />;
 }
 
-function LocalLibrary() {
+function LocalLibrary({ initialTab }: { initialTab: "history" | "later" }) {
   const lib = useVideoLibrary();
   const progress = useProgress();
-  const [tab, setTab] = useState<"history" | "later">(lib.later.length && !lib.history.length ? "later" : "history");
+  const [tab, setTab] = useState<"history" | "later">(initialTab || (lib.later.length && !lib.history.length ? "later" : "history"));
 
   const list: VideoItem[] = tab === "history" ? lib.history : lib.later;
 

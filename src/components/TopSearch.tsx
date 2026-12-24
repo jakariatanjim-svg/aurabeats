@@ -411,7 +411,7 @@ function SearchRows({
   rows.forEach((row, i) => {
     if (row.kind === "trend" && (i === 0 || rows[i - 1].kind !== "trend")) {
       out.push(
-        <p key="trend-h" className={cn("px-4 pb-1 text-[11px] font-bold tracking-[0.14em] text-ink3 uppercase", i > 0 ? "mt-3 border-t border-line pt-3" : "pt-1")}>
+ <p key="trend-h" className={cn("px-4 pb-1 text-[11px] font-medium text-ink3 ", i > 0 ? "mt-3 border-t border-line pt-3" : "pt-1")}>
           Trending searches · Google
         </p>,
       );

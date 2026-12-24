@@ -100,7 +100,7 @@ export function YtAccountSection() {
         title="YouTube account"
         icon={<CircleUserRound className="h-4 w-4 text-accent" />}
         action={
-          <span className="rounded-full border border-amber-500/40 bg-amber-500/10 px-2.5 py-1 text-[10px] font-black tracking-wide text-amber-500 uppercase">
+ <span className="rounded-full border border-amber-500/40 bg-amber-500/10 px-2.5 py-1 text-[10px] font-semibold text-amber-500 ">
             Advanced users only
           </span>
         }

@@ -456,33 +456,21 @@
   --amb-a: 0.22;
 }
 
-/* Full-viewport colour veils, not separate floating circles. The gradients
-   extend past the edges; only gentle translation changes their overlap. */
+/* Static colour light behind the glass. No continuous transform on
+   full-viewport layers: it keeps the compositor idle and the page responsive. */
 [data-theme="liquid"] .ab-amb {
   position: absolute;
   display: block;
-  inset: -18%;
-  opacity: calc(var(--amb-a) * 0.65);
+  inset: 0;
+  opacity: calc(var(--amb-a) * 0.55);
   background-repeat: no-repeat;
-  animation: ab-ambient-veil 32s ease-in-out infinite alternate;
 }
 [data-theme="liquid"] .ab-amb-1 {
-  background: linear-gradient(125deg, color-mix(in oklab, var(--amb-1) 60%, transparent), transparent 62%);
+  background: linear-gradient(125deg, color-mix(in oklab, var(--amb-1) 45%, transparent), transparent 62%);
 }
 [data-theme="liquid"] .ab-amb-2 {
-  background: linear-gradient(235deg, color-mix(in oklab, var(--amb-2) 55%, transparent), transparent 65%);
-  animation-delay: -25s;
-  animation-direction: alternate-reverse;
+  background: linear-gradient(235deg, color-mix(in oklab, var(--amb-2) 40%, transparent), transparent 65%);
 }
 [data-theme="liquid"] .ab-amb-3 {
-  background: radial-gradient(ellipse 110% 85% at 65% 120%, color-mix(in oklab, var(--amb-3) 65%, transparent), transparent 85%);
-  animation-duration: 44s;
-  animation-delay: -40s;
-}
-@keyframes ab-ambient-veil {
-  from { transform: translate3d(-6%, -4%, 0) scale(1.03); }
-  to { transform: translate3d(7%, 5%, 0) scale(1.12); }
-}
-@media (prefers-reduced-motion: reduce) {
-  [data-theme="liquid"] .ab-amb { animation: none; }
+  background: radial-gradient(ellipse 110% 85% at 65% 120%, color-mix(in oklab, var(--amb-3) 45%, transparent), transparent 85%);
 }

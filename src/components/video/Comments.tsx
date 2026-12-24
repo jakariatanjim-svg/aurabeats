@@ -60,7 +60,7 @@ export function CommentsSheet({ token, count, open, onClose, side }: { token: st
         )}
       >
         <div className="flex items-center justify-between px-4 pt-3 pb-2">
-          <span className="text-base font-black text-ink">
+          <span className="text-base font-semibold text-ink">
             Comments <span className="text-sm font-medium text-ink3">{count}</span>
           </span>
           <button type="button" aria-label="Close" onClick={onClose} className="rounded-full p-2 text-ink2 hover:bg-ink/5">
@@ -154,7 +154,7 @@ function CommentList({ token, count, bare }: { token: string; count?: string; ba
   return (
     <section className={cn(!bare && "mt-6")}>
       {!bare && (
-        <h2 className="mb-3 flex items-center gap-2 text-base font-black text-ink">
+        <h2 className="mb-3 flex items-center gap-2 text-base font-semibold text-ink">
           <MessageSquare className="h-4 w-4" /> Comments <span className="text-sm font-medium text-ink3">{page?.count ?? count}</span>
         </h2>
       )}

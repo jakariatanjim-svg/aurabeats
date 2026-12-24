@@ -282,15 +282,11 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
     try {
       toast(`Saving "${track.title}" for offline playback...`, "info");
       
+      // corsproxy.io now requires an API key (401) and the other public CORS
+      // proxies hang; only a direct CORS-enabled URL can be saved offline.
       const controller = new AbortController();
-      let timeoutId = setTimeout(() => controller.abort(), 20000);
-      let response = await fetch(track.streamUrl, { mode: "cors", signal: controller.signal }).catch(() => null);
-      if (!response || !response.ok) {
-        clearTimeout(timeoutId);
-        timeoutId = setTimeout(() => controller.abort(), 30000);
-        const proxyUrl = `https://corsproxy.io/?${encodeURIComponent(track.streamUrl)}`;
-        response = await fetch(proxyUrl, { mode: "cors", signal: controller.signal });
-      }
+      const timeoutId = setTimeout(() => controller.abort(), 20000);
+      const response = await fetch(track.streamUrl, { mode: "cors", signal: controller.signal });
       clearTimeout(timeoutId);
       if (!response || !response.ok) throw new Error(`HTTP ${response?.status}`);
 
@@ -357,17 +353,10 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
     try {
       toast(`Fetching audio for download...`, "info");
       
+      // Dead CORS proxy chain removed (corsproxy.io is key-only since 2026).
       const controller = new AbortController();
-      let timeoutId = setTimeout(() => controller.abort(), 15000);
-      
-      let response = await fetch(track.streamUrl, { mode: "cors", signal: controller.signal }).catch(() => null);
-      
-      if (!response || !response.ok) {
-        clearTimeout(timeoutId);
-        timeoutId = setTimeout(() => controller.abort(), 20000);
-        const proxyUrl = `https://corsproxy.io/?${encodeURIComponent(track.streamUrl)}`;
-        response = await fetch(proxyUrl, { mode: "cors", signal: controller.signal });
-      }
+      const timeoutId = setTimeout(() => controller.abort(), 15000);
+      const response = await fetch(track.streamUrl, { mode: "cors", signal: controller.signal });
       clearTimeout(timeoutId);
       
       if (!response || !response.ok) throw new Error(`HTTP ${response?.status}`);

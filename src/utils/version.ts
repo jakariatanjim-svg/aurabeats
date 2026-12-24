@@ -29,7 +29,7 @@ const make = (m: RegExpMatchArray): Version => ({
 
 /**
  * Reads a version out of anything the release feed hands us: `v1.4`, `1.4`,
- * `v1.4.2`, `AuraBeats — v1.4`.
+ * `v1.4.2`, `aurabeats — v1.4`.
  *
  * Deliberately strict about tags that carry no version at all — the legacy
  * `2026.10.15-1` date stamps must return null, not `2026.10`. A loose match

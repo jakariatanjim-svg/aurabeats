@@ -83,7 +83,7 @@ export function VideoDownloadSheet() {
             >
               <Film className="h-4 w-4 shrink-0 text-accent" />
               <span className="flex-1 text-[15px] font-bold text-ink">{o.label}</span>
-              <span className="text-[11px] font-semibold text-ink3 uppercase">{o.ext}</span>
+ <span className="text-[11px] font-semibold text-ink3 ">{o.ext}</span>
               <span className="w-16 text-right text-xs tabular-nums text-ink3">{mb(o.bytes)}</span>
             </button>
           ))}
@@ -178,7 +178,7 @@ export function DownloadTray() {
             {(j.status === "running" || j.status === "merging") && (
               <div className="mt-2 h-1 overflow-hidden rounded-full bg-ink/10">
                 <div
-                  className={cn("h-full rounded-full bg-accent transition-[width] duration-300", j.status === "merging" && "animate-pulse")}
+                  className={cn("h-full rounded-full bg-accent transition-[width] duration-300", j.status === "merging" && "")}
                   style={{ width: `${j.status === "merging" ? 100 : pct}%` }}
                 />
               </div>

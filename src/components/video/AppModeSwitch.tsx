@@ -80,7 +80,7 @@ export function AppModeSwitch({
             data-active={active ? "true" : undefined}
             onClick={() => go(mode, active)}
             className={cn(
-              "focus-ring flex h-14 w-14 flex-col items-center justify-center gap-1 rounded-2xl text-[10px] font-bold transition-all",
+              "focus-ring flex h-14 w-14 flex-col items-center justify-center gap-1 rounded-2xl text-[10px] font-bold transition-colors",
               active ? "bg-accent text-white shadow-[0_8px_22px_-12px_var(--glow)]" : "text-ink3 hover:bg-ink/[0.06] hover:text-ink",
             )}
           >
@@ -109,7 +109,7 @@ export function AppModeSwitch({
           data-active={active ? "true" : undefined}
           onClick={() => go(mode, active)}
           className={cn(
-            "focus-ring flex flex-1 items-center justify-center gap-1.5 rounded-full text-xs font-bold transition-all",
+            "focus-ring flex flex-1 items-center justify-center gap-1.5 rounded-full text-xs font-bold transition-colors",
             compact ? "h-8 w-9" : "h-9 px-3",
             active ? "bg-accent text-white shadow-[0_8px_22px_-12px_var(--glow)]" : "text-ink3 hover:bg-ink/[0.06] hover:text-ink",
           )}

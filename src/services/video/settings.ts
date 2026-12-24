@@ -2,8 +2,8 @@ import { useSyncExternalStore } from "react";
 import { storage } from "@/utils/storage";
 
 export interface VideoSettings {
-  /** "auto" or a max height (360, 480, 720, 1080, 1440, 2160) */
-  quality: "auto" | number;
+  /** "auto" (fits the screen), "all" (highest available, no cap), or a max height */
+  quality: "auto" | "all" | number;
   /** play the next video when one ends (off by default; the switch in the player) */
   autoplay: boolean;
   /** Your own Invidious or Piped API URL; empty = automatic public servers */

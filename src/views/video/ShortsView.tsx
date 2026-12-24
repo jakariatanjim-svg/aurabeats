@@ -6,12 +6,12 @@
  */
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
-import { ChevronDown, ChevronUp, Maximize, MessageSquare, Minimize, Pause, Play, RotateCcw, RotateCw, MoreVertical, Share2, Subtitles, ThumbsUp, Volume1, Volume2, VolumeX } from "lucide-react";
+import { Bookmark, ChevronDown, ChevronUp, Eye, EyeOff, Heart, Maximize, MessageSquare, Minimize, Pause, Play, RotateCcw, RotateCw, MoreVertical, Share2, Subtitles, Volume1, Volume2, VolumeX } from "lucide-react";
 import { cn } from "@/utils/cn";
 import { formatCount } from "@/utils/format";
 import { usePlayer } from "@/hooks/usePlayer";
 import { isNative } from "@/services/video/net";
-import { getVideoAspect, getVideoMeta } from "@/services/video/api";
+import { getVideoMeta } from "@/services/video/api";
 import { ShareSheet, shareNative } from "@/components/ShareSheet";
 import { ShortsSource, takeShortsStart, type ShortItem } from "@/services/yt/shorts";
 import { getPlayerExtras, getWatchExtras, watchExtrasAvailable } from "@/services/yt/watch";
@@ -58,6 +58,12 @@ export function ShortsView() {
   const [ended, setEnded] = useState(false);
   const [muted, setMuted] = useState(false);
   const [volume, setVolume] = useState(() => storage.get<number>("shorts:volume", 1));
+  // YouTube's Clear screen: one tap hides every overlay, another brings them
+  // back; paging is blocked while the screen is clear.
+  const [clearScreen, setClearScreen] = useState(false);
+  // Mount the player only after the swipe settles, behind the poster.
+  const [settled, setSettled] = useState(true);
+  const settleTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   useEffect(() => storage.set("shorts:volume", volume), [volume]);
   const src = useRef<ShortsSource | null>(null);
   const box = useRef<HTMLDivElement>(null);
@@ -158,10 +164,12 @@ export function ShortsView() {
   }, []);
 
   const go = useCallback((dir: 1 | -1) => {
+    if (clearScreen) return;
     const el = box.current;
     if (!el) return;
+    setSettled(false);
     el.scrollTo({ top: el.scrollTop + dir * el.clientHeight, behavior: "smooth" });
-  }, []);
+  }, [clearScreen]);
 
   const onScroll = () => {
     const el = box.current;
@@ -171,7 +179,14 @@ export function ShortsView() {
       setActive(i);
       setSeekFx(null);
     }
+    // The next clip loads only after the swipe settles, not mid-gesture.
+    setSettled(false);
+    if (settleTimer.current) clearTimeout(settleTimer.current);
+    settleTimer.current = setTimeout(() => setSettled(true), 140);
   };
+  useEffect(() => () => {
+    if (settleTimer.current) clearTimeout(settleTimer.current);
+  }, []);
 
   // seeking adds up on repeated / held presses (5 → 10 → 15 s)
   const seek = useCallback((step: number) => {
@@ -201,7 +216,8 @@ export function ShortsView() {
         e.stopPropagation();
         return;
       }
-      if (k === "arrowdown") go(1);
+      if (k === "c") setClearScreen((x) => !x);
+      else if (k === "arrowdown") go(1);
       else if (k === "arrowup") go(-1);
       else if (k === "arrowleft") seek(-5);
       else if (k === "arrowright") seek(5);
@@ -260,7 +276,10 @@ export function ShortsView() {
             volume={volume}
             setVolume={setVolume}
             onSkip={skip}
-            handle={i === active ? handle : undefined}
+            clearScreen={clearScreen}
+            setClearScreen={setClearScreen}
+            settled={settled}
+            handle={i === active && settled ? handle : undefined}
             seekFx={i === active ? seekFx : null}
             onSeek={seek}
           />
@@ -277,7 +296,7 @@ export function ShortsView() {
         )}
       </div>
 
-      {wide && items.length > 0 && (
+      {wide && !clearScreen && items.length > 0 && (
         <div className="absolute top-1/2 right-2 flex -translate-y-1/2 flex-col gap-3">
           <RoundBtn label="Previous Short" onClick={() => go(-1)} disabled={active === 0}>
             <ChevronUp className="h-6 w-6" />
@@ -365,6 +384,9 @@ function Slide({
   volume,
   setVolume,
   onSkip,
+  clearScreen,
+  setClearScreen,
+  settled,
   handle,
   seekFx,
   onSeek,
@@ -380,10 +402,14 @@ function Slide({
   volume: number;
   setVolume: (v: number) => void;
   onSkip: (id: string, channel?: string) => void;
+  clearScreen: boolean;
+  setClearScreen: (v: boolean) => void;
+  settled: boolean;
   handle?: React.RefObject<ShortHandle | null>;
   seekFx: { side: "l" | "r"; secs: number; key: number } | null;
   onSeek: (s: number) => void;
 }) {
+  const mounted = active && settled;
   const meta = useShortMeta(s, near);
   const [st, setSt] = useState({ playing: false, time: 0, duration: 0, failed: undefined as string | undefined });
   const [comments, setComments] = useState(false);
@@ -395,6 +421,50 @@ function Slide({
   useEffect(() => {
     if (!active) setMenu(null);
   }, [active]);
+
+  // YouTube's 2× gesture: hold an edge of the screen for 2× while held;
+  // swipe down during the hold to lock 2× for the rest of this Short.
+  const [speed, setSpeed] = useState<"normal" | "hold" | "locked">("normal");
+  const edge = useRef<{ timer?: ReturnType<typeof setTimeout>; y: number; moved: boolean } | null>(null);
+  const skipTap = useRef(false);
+  useEffect(() => {
+    if (!active) setSpeed("normal");
+  }, [active]);
+  useEffect(() => {
+    if (!mounted) return;
+    handle?.current?.setRate(speed === "normal" ? 1 : 2);
+  }, [speed, mounted, handle]);
+  const startEdgeHold = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (!active || clearScreen) return;
+    const r = e.currentTarget.getBoundingClientRect();
+    const x = (e.clientX - r.left) / r.width;
+    if (x > 0.16 && x < 0.84) return;
+    const h: { timer?: ReturnType<typeof setTimeout>; y: number; moved: boolean } = { y: e.clientY, moved: false };
+    h.timer = setTimeout(() => {
+      if (!h.moved) setSpeed((s) => (s === "locked" ? s : "hold"));
+    }, 320);
+    edge.current = h;
+  };
+  const moveEdgeHold = (e: React.PointerEvent<HTMLDivElement>) => {
+    const h = edge.current;
+    if (!h || h.moved || speed === "locked") return;
+    if (h.y - e.clientY > 45) {
+      h.moved = true;
+      if (h.timer) clearTimeout(h.timer);
+      setSpeed("locked");
+      skipTap.current = true;
+    }
+  };
+  const endEdgeHold = () => {
+    const h = edge.current;
+    if (!h) return;
+    if (h.timer) clearTimeout(h.timer);
+    if (speed === "hold") {
+      setSpeed("normal");
+      skipTap.current = true;
+    }
+    edge.current = null;
+  };
 
   useEffect(() => {
     if (!active) setSt({ playing: false, time: 0, duration: 0, failed: undefined });
@@ -467,6 +537,14 @@ function Slide({
   }, [flash]);
 
   const tap = (e: React.MouseEvent<HTMLDivElement>) => {
+    if (clearScreen) {
+      setClearScreen(false);
+      return;
+    }
+    if (skipTap.current) {
+      skipTap.current = false;
+      return;
+    }
     const now = Date.now();
     const rect = e.currentTarget.getBoundingClientRect();
     const x = (e.clientX - rect.left) / rect.width;
@@ -491,26 +569,24 @@ function Slide({
   const Player = isNative ? NativeShort : EmbedShort;
   const progress = st.duration ? Math.min(1, st.time / st.duration) : 0;
 
-  // The picture's real shape, so there are no black bars: on computers the
-  // player takes the video's shape (wider for a wider video, like YouTube);
-  // on phones a vertical-ish video fills the screen, a wide one fits.
-  const ar = useAspect(s.id, near);
-  const frameAr = Math.min(16 / 9, Math.max(9 / 16, ar));
-  const cover = wide || ar <= 0.8;
-  const mediaStyle: React.CSSProperties = cover
-    ? { width: `max(100cqw, calc(100cqh * ${ar}))`, height: `max(100cqh, calc(100cqw / ${ar}))` }
-    : { width: `min(100cqw, calc(100cqh * ${ar}))`, height: `min(100cqh, calc(100cqw / ${ar}))` };
-  // computers: as tall as fits, leaving room on the right for the buttons and the title
-  const frameH = `min(calc(100cqh - 1rem), calc((100cqw - 26rem) / ${frameAr}))`;
+  // Shorts are always 9:16 — never infer the shape from oEmbed (which returns
+  // a 16:9 thumbnail for Shorts and made them look like normal videos).
+  // Computers: a tall 9:16 card; phones: a 9:16 frame that covers the screen.
+  const mediaStyle: React.CSSProperties = wide
+    ? { inset: 0 }
+    : {
+        width: "max(100cqw, calc(100cqh * 9 / 16))",
+        height: "max(100cqh, calc(100cqw * 16 / 9))",
+      };
+  const frameH = `min(calc(100cqh - 1rem), calc((100cqw - 26rem) * 16 / 9))`;
 
   const frame = (
     <div
-      className={cn("group/frame relative overflow-hidden bg-black [container-type:size]", wide ? "w-full rounded-2xl" : "h-full w-full")}
-      style={wide ? { height: frameH } : undefined}
+      className={cn("group/frame relative overflow-hidden bg-black [container-type:size]", wide ? "aspect-[9/16] h-full w-full rounded-2xl" : "h-full w-full")}
     >
       <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2" style={mediaStyle}>
-        <img src={thumb(s)} alt="" className={cn("absolute inset-0 h-full w-full object-cover", active && st.time > 0 && "opacity-0")} />
-        {active && (
+        <img src={thumb(s)} alt="" className={cn("absolute inset-0 h-full w-full object-cover", mounted && st.time > 0 && "opacity-0")} />
+        {mounted && (
           <Player
             ref={handle}
             id={s.id}
@@ -520,15 +596,21 @@ function Slide({
           />
         )}
       </div>
-      {/* taps: pause / play, double tap on the sides = ±10 s; double-click = full screen */}
+      {/* taps: pause / play, edge hold = 2×, side double tap = ±10 s */}
       <div
         className="absolute inset-0"
-        onPointerDown={(e) => (pointer.current = e.pointerType)}
+        onPointerDown={(e) => {
+          pointer.current = e.pointerType;
+          startEdgeHold(e);
+        }}
+        onPointerMove={moveEdgeHold}
+        onPointerUp={endEdgeHold}
+        onPointerCancel={endEdgeHold}
         onClick={tap}
-        onDoubleClick={() => wide && pointer.current === "mouse" && onFull()}
+        onDoubleClick={() => wide && !clearScreen && pointer.current === "mouse" && onFull()}
       />
 
-      {active && st.failed && (
+      {mounted && st.failed && (
         <div className="absolute inset-x-6 top-1/2 -translate-y-1/2 rounded-2xl bg-black/70 p-4 text-center text-xs text-white">
           {st.failed}
           <a href={routeToPath(`watch:${s.id}`)} data-nav="true" className="mt-2 block font-bold text-accent">
@@ -556,7 +638,63 @@ function Slide({
         </span>
       )}
 
-      {wide ? (
+      {active && speed !== "normal" && (
+        <button
+          type="button"
+          onClick={(e) => {
+            e.stopPropagation();
+            setSpeed("normal");
+          }}
+          className="absolute top-[calc(var(--sa-top)+0.75rem)] left-1/2 z-[5] -translate-x-1/2 cursor-pointer rounded-full bg-black/60 px-3 py-1 text-xs font-semibold text-white"
+        >
+          2x{speed === "locked" ? " locked" : ""}
+        </button>
+      )}
+
+      {/* YouTube's pause → mute sequence: once paused, muting is one tap away. */}
+      {mounted && !st.playing && !st.failed && !clearScreen && (
+        <div className="absolute inset-0 z-[4] flex items-center justify-center gap-5">
+          <button
+            type="button"
+            aria-label="Play"
+            onClick={(e) => {
+              e.stopPropagation();
+              handle?.current?.toggle();
+            }}
+            className="cursor-pointer rounded-full bg-black/45 p-4 text-white"
+          >
+            <Play className="h-8 w-8 fill-current" />
+          </button>
+          <button
+            type="button"
+            aria-label={muted ? "Unmute" : "Mute"}
+            onClick={(e) => {
+              e.stopPropagation();
+              setMuted(!muted);
+            }}
+            className="cursor-pointer rounded-full bg-black/45 p-3.5 text-white"
+          >
+            {muted || volume === 0 ? <VolumeX className="h-6 w-6" /> : <Volume2 className="h-6 w-6" />}
+          </button>
+        </div>
+      )}
+
+      {active && clearScreen && (
+        <button
+          type="button"
+          aria-label="Restore screen"
+          title="Restore screen (c)"
+          onClick={(e) => {
+            e.stopPropagation();
+            setClearScreen(false);
+          }}
+          className="absolute top-3 right-3 z-[5] cursor-pointer rounded-full bg-black/30 p-2 text-white/70 transition-opacity hover:text-white"
+        >
+          <Eye className="h-4 w-4" />
+        </button>
+      )}
+
+      {wide && !clearScreen ? (
         /* computers: the video stays clean; the controls show only while
            the mouse is over it and go away the moment it leaves */
         <div className="pointer-events-none absolute inset-x-0 top-0 flex items-center justify-between bg-gradient-to-b from-black/50 to-transparent p-2.5 pb-10 text-white opacity-0 group-hover/frame:opacity-100 has-[:focus-visible]:opacity-100">
@@ -586,6 +724,9 @@ function Slide({
             </div>
           </div>
           <div className="pointer-events-auto flex items-center gap-0.5">
+            <button type="button" aria-label="Clear screen" title="Clear screen (c)" onClick={() => setClearScreen(true)} className="rounded-full p-2 hover:bg-white/15">
+              <EyeOff className="h-5 w-5" />
+            </button>
             <button type="button" aria-label="Captions" aria-pressed={!!cc} title="Captions" onClick={toggleCc} className={cn("relative rounded-full p-2 hover:bg-white/15", cc && "after:absolute after:inset-x-2.5 after:bottom-1 after:h-0.5 after:rounded-full after:bg-accent")}>
               <Subtitles className="h-5 w-5" />
             </button>
@@ -597,7 +738,7 @@ function Slide({
             </button>
           </div>
         </div>
-      ) : (
+      ) : !clearScreen ? (
         <>
           {/* phones: sound button, who / what and the buttons over the video, like the YouTube app */}
           <button
@@ -612,40 +753,53 @@ function Slide({
             <div className="pointer-events-auto pr-16">
               <Who meta={meta} />
               {meta.title && <p className="mt-2 line-clamp-2 text-sm leading-snug">{meta.title}</p>}
+              {/* YouTube's swipeable row of quick links under the title */}
+              <div className="mt-2.5 flex snap-x gap-2 overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+                <button type="button" onClick={save} className="flex shrink-0 snap-start cursor-pointer items-center gap-1 rounded-full bg-white/15 px-3 py-1 text-[11px] font-semibold text-white">
+                  <Bookmark className="h-3 w-3" /> Save
+                </button>
+                <a href={routeToPath(`watch:${s.id}`)} data-nav="true" className="flex shrink-0 snap-start items-center gap-1 rounded-full bg-white/15 px-3 py-1 text-[11px] font-semibold text-white">
+                  <Play className="h-3 w-3" /> Open video
+                </a>
+                <button type="button" onClick={() => onSkip(s.id)} className="flex shrink-0 snap-start cursor-pointer items-center gap-1 rounded-full bg-white/15 px-3 py-1 text-[11px] font-semibold text-white">
+                  <EyeOff className="h-3 w-3" /> Not interested
+                </button>
+              </div>
             </div>
           </div>
-          <div className="absolute right-2 bottom-24 flex flex-col items-center gap-4 text-white">
-            <Actions id={s.id} meta={meta} onComments={() => setComments(true)} onShare={share} onMore={setMenu} overlay />
+          <div className="absolute right-2 bottom-28 flex flex-col items-center gap-4 text-white">
+            <Actions id={s.id} meta={meta} onComments={() => setComments(true)} onShare={share} onMore={setMenu} onClear={() => setClearScreen(true)} overlay />
           </div>
         </>
-      )}
+      ) : null}
 
       {/* progress */}
-      {active && <ShortSeekBar id={s.id} progress={progress} duration={st.duration} onSeek={(t) => handle?.current?.seekTo(t)} />}
+      {mounted && !clearScreen && <ShortSeekBar id={s.id} progress={progress} duration={st.duration} onSeek={(t) => handle?.current?.seekTo(t)} />}
     </div>
   );
 
   return (
     <section className={cn("relative flex h-full snap-start snap-always items-center justify-center select-none", wide && "gap-4 py-2 [container-type:size]")}>
       {wide ? (
-        <>
-          {/* computers: nothing over the picture. The video sits in the
-              middle; channel, Subscribe and title on its left, the buttons
-              on its right, both lined up with its bottom */}
-          <div className="grid w-full grid-cols-[1fr_auto_1fr] gap-x-4">
+        /* computers: the video sits in the middle; channel / title on the left
+           and the action rail on the right, both hidden in Clear screen. */
+        <div className={cn("grid w-full items-center gap-x-4", clearScreen ? "grid-cols-1" : "grid-cols-[1fr_auto_1fr]")}>
+          {!clearScreen && (
             <div className="min-w-0 max-w-72 self-end justify-self-end pb-1 pl-4 text-ink">
               <Who meta={meta} />
               {meta.title && <p className="mt-2 line-clamp-3 text-sm leading-snug text-ink2">{meta.title}</p>}
               <OpenIn kind="short" id={s.id} className="mt-2" />
             </div>
-            <div style={{ width: `calc(${frameH} * ${frameAr})` }}>{frame}</div>
-            <div className="flex min-w-0 flex-col items-start justify-end gap-4 pr-16">
+          )}
+          <div className="justify-self-center" style={{ height: frameH, aspectRatio: "9 / 16" }}>{frame}</div>
+          {!clearScreen && (
+            <div className="flex min-w-0 flex-col items-start justify-end gap-4 self-end pb-1 pr-16">
               <div className="flex shrink-0 flex-col items-center gap-4">
-                <Actions id={s.id} meta={meta} onComments={() => setComments(true)} onShare={share} onMore={setMenu} />
+                <Actions id={s.id} meta={meta} onComments={() => setComments(true)} onShare={share} onMore={setMenu} onClear={() => setClearScreen(true)} />
               </div>
             </div>
-          </div>
-        </>
+          )}
+        </div>
       ) : (
         frame
       )}
@@ -691,19 +845,6 @@ function Who({ meta, dark }: { meta: Meta; dark?: boolean }) {
 }
 
 /** The video's width / height (vertical until known). */
-function useAspect(id: string, on: boolean) {
-  const [ar, setAr] = useState(9 / 16);
-  useEffect(() => {
-    if (!on) return;
-    let alive = true;
-    void getVideoAspect(id, 9 / 16).then((r) => alive && setAr(r));
-    return () => {
-      alive = false;
-    };
-  }, [id, on]);
-  return ar;
-}
-
 const thumb = (s: ShortItem) => s.thumbnail ?? `https://i.ytimg.com/vi/${s.id}/oar2.jpg`;
 
 function Actions({
@@ -712,6 +853,7 @@ function Actions({
   onComments,
   onShare,
   onMore,
+  onClear,
   overlay,
   dark,
 }: {
@@ -720,6 +862,7 @@ function Actions({
   onComments: () => void;
   onShare: () => void;
   onMore: (r: DOMRect) => void;
+  onClear: () => void;
   overlay?: boolean;
   /** computers, full screen: on black */
   dark?: boolean;
@@ -741,7 +884,7 @@ function Actions({
         className="flex flex-col items-center gap-1 text-xs font-bold disabled:cursor-default"
       >
         <span className={pill}>
-          <ThumbsUp className={cn("h-6 w-6", liked && "fill-current")} />
+          <Heart className={cn("h-6 w-6", liked && "fill-current")} />
         </span>
         {meta.likes !== undefined ? formatCount(meta.likes) : "Like"}
       </button>
@@ -758,6 +901,11 @@ function Actions({
           <Share2 className="h-6 w-6" />
         </span>
         Share
+      </button>
+      <button type="button" aria-label="Clear screen" title="Clear screen (c)" onClick={onClear} className="flex flex-col items-center gap-1 text-xs font-bold">
+        <span className={pill}>
+          <EyeOff className="h-6 w-6" />
+        </span>
       </button>
       <button type="button" aria-label="More options" onClick={(e) => onMore(e.currentTarget.getBoundingClientRect())} className="flex flex-col items-center gap-1 text-xs font-bold">
         <span className={pill}>

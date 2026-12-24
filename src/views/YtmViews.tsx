@@ -68,8 +68,8 @@ export function YtmPlaylistDetail({ pl, onBack }: { pl: YtmPlaylist; onBack: () 
       <div className="blur-panel flex flex-col gap-5 p-5 sm:flex-row sm:items-end">
         <Cover src={pl.thumbnail} className="mx-auto aspect-square w-36 shrink-0 rounded-2xl shadow-xl sm:mx-0 sm:w-40" />
         <div className="min-w-0 flex-1 text-center sm:text-left">
-          <p className="text-[10px] font-bold tracking-[0.2em] text-ink3 uppercase">YouTube Music</p>
-          <h2 className="mt-1 text-3xl font-black tracking-tight text-ink">{pl.title}</h2>
+ <p className="text-[10px] font-medium text-ink3 ">YouTube Music</p>
+          <h2 className="mt-1 text-3xl font-semibold tracking-tight text-ink">{pl.title}</h2>
           {pl.subtitle && <p className="mt-1 text-xs text-ink3">{pl.subtitle}</p>}
           {list.items.length > 0 && (
             <Button className="mt-4" onClick={() => playAll(list.items, 0)}>
