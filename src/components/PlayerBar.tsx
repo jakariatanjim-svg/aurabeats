@@ -168,7 +168,7 @@ export function PlayerBar({ onOpenQueue }: { onOpenQueue: () => void }) {
               src={current?.artwork || undefined}
               fallbackSrc={current?.artworkFallback}
               alt={current?.title ?? "AuraBeats"}
-              className={cn("h-full w-full", isPlaying && "shadow-[0_0_20px_-4px_var(--glow)]")}
+              className="h-full w-full"
               rounded={isPlaying ? "rounded-full" : "rounded-lg"}
             />
             {isPlaying && (
@@ -186,7 +186,7 @@ export function PlayerBar({ onOpenQueue }: { onOpenQueue: () => void }) {
                 {current?.title ?? "Nothing playing yet"}
               </p>
               {current?.isLive && (
-                <span className="hidden shrink-0 items-center gap-1 rounded-full bg-rose-500/15 px-1.5 py-0.5 text-[9px] font-bold tracking-wide text-rose-400 uppercase sm:flex">
+ <span className="hidden shrink-0 items-center gap-1 rounded-full bg-rose-500/15 px-1.5 py-0.5 text-[9px] font-medium text-rose-400 sm:flex">
                   <RadioIcon className="h-2.5 w-2.5" /> live
                 </span>
               )}
@@ -231,8 +231,8 @@ export function PlayerBar({ onOpenQueue }: { onOpenQueue: () => void }) {
               onClick={toggle}
               aria-label={isPlaying ? "Pause" : "Play"}
               className={cn(
-                "focus-ring relative flex h-9 w-9 items-center justify-center rounded-full ab-primary transition-all duration-200 hover:scale-105 active:scale-95 sm:h-11 sm:w-11",
-                isPlaying && "bg-accent text-white shadow-[0_0_20px_-4px_var(--glow)]",
+                "focus-ring relative flex h-9 w-9 items-center justify-center rounded-full ab-primary transition-colors duration-200  active:opacity-80 sm:h-11 sm:w-11",
+                isPlaying && "bg-accent text-white",
               )}
             >
               {isBuffering ? (

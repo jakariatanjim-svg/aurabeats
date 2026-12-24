@@ -1,6 +1,7 @@
 import { flushSync } from "react-dom";
 import { Suspense, lazy, useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { PlayerProvider, usePlayer } from "@/hooks/usePlayer";
+import { useAppUpdate } from "@/hooks/useAppUpdate";
 import { useSavedSongs } from "@/hooks/useSavedSongs";
 import { ThemeProvider } from "@/hooks/useTheme";
 import { Sidebar } from "@/components/Sidebar";
@@ -305,7 +306,9 @@ function Shell() {
   const videoMode = isVideoRoute(isNative ? (layer.mode === "full" ? route : shownRoute) : route);
   const watching = isNative ? layer.mode === "full" : route.startsWith("watch:");
 
-  const { setExpanded, setQueueOpen, queueOpen, next, previous, toggle, current, volume, setVolume, settings, expanded } = usePlayer();
+  const { setExpanded, setQueueOpen, queueOpen, next, previous, toggle, current, volume, setVolume, settings, expanded, toast } = usePlayer();
+  // Installed app: check the release feed on app open (throttled, silent on errors).
+  useAppUpdate(isNative, toast);
   const saved = useSavedSongs();
 
   useEffect(() => {
@@ -406,7 +409,14 @@ function Shell() {
                 {shownRoute === "video" && <VideoHomeView onNavigate={navigate} />}
                 {shownRoute === "video-search" && <VideoSearchView />}
                 {shownRoute === "video-subs" && <VideoSubsView onNavigate={navigate} />}
-                {shownRoute === "video-library" && <VideoLibraryView />}
+                {shownRoute === "video-library" && <VideoLibraryView onNavigate={navigate} />}
+                {(shownRoute === "video-history" || shownRoute === "video-later" || shownRoute === "video-liked" || shownRoute === "video-playlists") && (
+                  <VideoLibraryView
+                    key={shownRoute}
+                    initialTab={shownRoute.slice("video-".length) as "history" | "later" | "liked" | "playlists"}
+                    onNavigate={navigate}
+                  />
+                )}
                 {shownRoute === "video-shorts" && <ShortsView />}
                 {!isNative && shownRoute.startsWith("watch:") && <WatchView key={route} id={shownRoute.slice("watch:".length)} onNavigate={navigate} />}
                 {shownRoute.startsWith("channel:") && <ChannelView id={shownRoute.slice("channel:".length)} />}

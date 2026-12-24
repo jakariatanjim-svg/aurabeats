@@ -22,19 +22,21 @@ export interface Provider {
   base: string; // API base, no trailing slash
 }
 
-// The only public servers that answered from a browser in Oct 2026 (search,
-// related videos and channel pages ~1 s). Every other built-in instance had
-// died or dropped CORS, and each dead one cost a timeout before the next try.
-// Runtime discovery + scoring still picks up new ones.
+// Verified working public instances (Dec 2026): three Invidious hosts passing
+// a real stream byte probe and the two surviving Piped APIs. Piped frequently
+// answers 500 SignInConfirmNotBotException, so Invidious goes first.
 const BUILTIN: Provider[] = [
-  { kind: "piped", base: "https://pipedapi.ducks.party" },
+  { kind: "invidious", base: "https://invidious.ducks.party" },
+  { kind: "invidious", base: "https://y.com.sb" },
+  { kind: "invidious", base: "https://invidious.darkness.services" },
   { kind: "piped", base: "https://api.piped.private.coffee" },
+  { kind: "piped", base: "https://pipedapi.ducks.party" },
 ];
 
 /** Instances that answer but have their API / streams disabled. */
-const BLOCKED = /inv\.nadeko\.net|nadeko\.ygg|yewtu\.be|nerdvpn|tiekoetter|chocolatemoo53|thepixora|pipedapi\.kavin\.rocks|adminforge|leptons|invidious\.f5\.si|reallyaweso|darkness\.services|orangenet|drgns|api\.piped\.yt|r4fo|nosebs|ngn\.tf|privacy\.com\.de/;
+const BLOCKED = /inv\.nadeko\.net|nadeko\.ygg|yewtu\.be|nerdvpn|tiekoetter|chocolatemoo53|thepixora|pipedapi\.kavin\.rocks|adminforge|leptons|invidious\.f5\.si|reallyaweso|orangenet|drgns|api\.piped\.yt|r4fo|nosebs|ngn\.tf|privacy\.com\.de/;
 
-const DISCOVERY_KEY = "video:instances";
+const DISCOVERY_KEY = "video:instances2";
 // v2: scores are kept per task ("list" = search / channels / related,
 // "streams" = playback). One shared score let failing stream requests (Piped
 // /streams is often bot-blocked) sink the servers that answer search fine,
@@ -52,26 +54,61 @@ let discovered: Provider[] = storage.get<{ at: number; list: Provider[] } | null
 let discovering: Promise<void> | null = null;
 const score: Record<string, number> = storage.get<Record<string, number>>(SCORE_KEY, {});
 
+// Since Dec 2026 YouTube bot-blocks many public instances (Piped 500
+// SignInConfirmNotBotException, Invidious 403). Retrying a blocked host on
+// every feed load costs seconds before the next one gets a chance, so back it
+// off 1 → 2 → 4 → 8 → 15 minutes.
+const cooldown = new Map<string, { until: number; hits: number }>();
+const cooling = (scope: ScoreScope, p: Provider) => (cooldown.get(`${scope}|${keyOf(p)}`)?.until ?? 0) > Date.now();
+const noteFailure = (scope: ScoreScope, p: Provider, err: unknown) => {
+  const msg = err instanceof Error ? err.message : String(err);
+  if (!/\b(4\d\d|5\d\d)\b|bot|LOGIN_REQUIRED|precondition|rate.?limit/i.test(msg)) return;
+  const key = `${scope}|${keyOf(p)}`;
+  const prev = cooldown.get(key);
+  const hits = Math.min((prev?.hits ?? 0) + 1, 4);
+  cooldown.set(key, { until: Date.now() + [60, 120, 240, 480, 900][hits] * 1000, hits });
+};
+
 function discover(): Promise<void> {
   const cached = storage.get<{ at: number; list: Provider[] } | null>(DISCOVERY_KEY, null);
   if (cached && Date.now() - cached.at < DISCOVERY_TTL) return Promise.resolve();
   if (discovering) return discovering;
   discovering = (async () => {
     const found: Provider[] = [];
+    // Live, hourly-verified lists on GitHub replace the stale official
+    // registries (piped-instances.kavin.rocks and api.invidious.io), which
+    // still advertise hosts that YouTube now blocks.
     const [inv, piped] = await Promise.allSettled([
-      http<[string, { api?: boolean; cors?: boolean; type?: string; uri?: string }][]>(
-        "https://api.invidious.io/instances.json?sort_by=health",
-        { timeout: 8000 },
+      http<{ endpoints?: { video?: { working_instances?: string[] } } }>(
+        "https://raw.githubusercontent.com/train233kei/invidious-watch/main/instances.json",
+        { timeout: 6000 },
       ),
-      http<{ api_url?: string; up_to_date?: boolean }[]>("https://piped-instances.kavin.rocks/", { timeout: 8000 }),
+      http<{ instances?: { api_url?: string; isLatest?: boolean }[] }>(
+        "https://raw.githubusercontent.com/jayxdcode/piped-instances/main/public/minimal.json",
+        { timeout: 6000 },
+      ),
     ]);
-    if (inv.status === "fulfilled" && Array.isArray(inv.value)) {
-      for (const [, info] of inv.value) {
-        if (info?.type === "https" && info.api && info.cors !== false && info.uri) found.push({ kind: "invidious", base: clean(info.uri) });
+    if (inv.status === "fulfilled" && Array.isArray(inv.value?.endpoints?.video?.working_instances)) {
+      for (const uri of inv.value.endpoints.video.working_instances) {
+        if (typeof uri === "string" && /^https:\/\//.test(uri)) found.push({ kind: "invidious", base: clean(uri) });
       }
     }
-    if (piped.status === "fulfilled" && Array.isArray(piped.value)) {
-      for (const i of piped.value) if (i?.api_url) found.push({ kind: "piped", base: clean(i.api_url) });
+    if (piped.status === "fulfilled" && Array.isArray(piped.value?.instances)) {
+      for (const i of piped.value.instances) {
+        if (i?.api_url && i.isLatest !== false) found.push({ kind: "piped", base: clean(i.api_url) });
+      }
+    }
+    // Last resort if GitHub is unreachable: Invidious' own registry.
+    if (!found.length) {
+      const legacy = await http<[string, { api?: boolean; cors?: boolean; type?: string; uri?: string }][]>(
+        "https://api.invidious.io/instances.json?sort_by=health",
+        { timeout: 6000 },
+      ).catch(() => null);
+      if (Array.isArray(legacy)) {
+        for (const [, info] of legacy) {
+          if (info?.type === "https" && info.api && info.cors !== false && info.uri) found.push({ kind: "invidious", base: clean(info.uri) });
+        }
+      }
     }
     if (found.length) {
       discovered = found.slice(0, 30);
@@ -107,11 +144,12 @@ export async function providers(scope: ScoreScope = "list"): Promise<Provider[]>
   const custom = customProvider();
   if (custom) push(custom);
   const builtin = new Set(BUILTIN.map(keyOf));
-  [...BUILTIN, ...discovered]
+  const ranked = [...BUILTIN, ...discovered]
     .filter((p) => !BLOCKED.test(p.base))
     .map((p, i) => ({ p, s: (score[`${scope}|${keyOf(p)}`] ?? 0) + (builtin.has(keyOf(p)) ? BUILTIN_BONUS : 0) - i * 0.01 }))
-    .sort((a, b) => b.s - a.s)
-    .forEach(({ p }) => push(p));
+    .sort((a, b) => b.s - a.s);
+  const ready = ranked.filter(({ p }) => !cooling(scope, p));
+  (ready.length ? ready : ranked).forEach(({ p }) => push(p));
   return all;
 }
 
@@ -145,12 +183,26 @@ export async function race<T>(
     .slice(0, opts.max ?? 8);
   if (!list.length) throw new Error("No servers left to try");
   const stagger = opts.stagger ?? 900;
+  const budget = scope === "streams" ? 45000 : 14000;
 
   return new Promise((resolve, reject) => {
     let settled = false;
     let failed = 0;
     let started = 0;
     let timer: ReturnType<typeof setTimeout> | undefined;
+    const deadline = setTimeout(() => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      reject(new Error("All ad-free servers are busy right now"));
+    }, budget);
+    const finish = (err?: unknown) => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(deadline);
+      clearTimeout(timer);
+      if (err) reject(err instanceof Error ? err : new Error(String(err)));
+    };
     // Start the next server after `stagger` ms — or right away when one fails,
     // so a dead server never costs a full wait.
     const launch = () => {
@@ -160,18 +212,19 @@ export async function race<T>(
       task(p)
         .then((value) => {
           mark(p, true, scope);
+          cooldown.delete(`${scope}|${keyOf(p)}`);
           if (settled) return;
           settled = true;
+          clearTimeout(deadline);
           clearTimeout(timer);
           resolve({ value, provider: p });
         })
-        .catch(() => {
+        .catch((err) => {
           mark(p, false, scope);
+          noteFailure(scope, p, err);
           failed++;
-          if (!settled && failed === list.length) {
-            settled = true;
-            reject(new Error("All ad-free servers are busy right now"));
-          } else launch();
+          if (!settled && failed === list.length) finish(new Error("All ad-free servers are busy right now"));
+          else launch();
         });
       if (started < list.length) timer = setTimeout(launch, stagger);
     };

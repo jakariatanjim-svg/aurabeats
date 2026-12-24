@@ -161,8 +161,8 @@ export function DataSection() {
         <div className="grid grid-cols-3 gap-2 p-4">
           {stats.map((s) => (
             <div key={s.label} className="rounded-2xl border border-line bg-ink/[0.02] p-2.5 text-center">
-              <p className="text-lg font-black text-ink tabular-nums">{s.value}</p>
-              <p className="text-[10px] tracking-wide text-ink3 uppercase">{s.label}</p>
+              <p className="text-lg font-semibold text-ink tabular-nums">{s.value}</p>
+ <p className="text-[10px] text-ink3 ">{s.label}</p>
             </div>
           ))}
         </div>
@@ -371,7 +371,7 @@ function Act({ children, onClick, danger, disabled }: { children: React.ReactNod
       disabled={disabled}
       onClick={onClick}
       className={cn(
-        "focus-ring shrink-0 rounded-full border px-3.5 py-1.5 text-xs font-bold transition active:scale-95 disabled:opacity-40",
+        "focus-ring shrink-0 rounded-full border px-3.5 py-1.5 text-xs font-bold transition active:opacity-80 disabled:opacity-40",
         danger ? "border-rose-500/35 text-rose-400 hover:border-rose-500" : "border-line text-ink2 hover:border-accent hover:text-accent",
       )}
     >

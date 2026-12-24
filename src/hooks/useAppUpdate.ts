@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useSyncExternalStore } from "react";
 import type { ToastMessage } from "@/types";
 import { formatBytes } from "@/utils/format";
 import { confirmAction } from "@/components/Confirm";
@@ -19,159 +19,183 @@ export interface AppUpdate {
   downloading: boolean;
   /** 0..1 while the APK downloads, null when idle. */
   progress: number | null;
-  /** Button text for the current state. */
+  /** Button text for the current update state. */
   label: string;
-  /** One-line explanation of that state, shown under the button. */
+  /** One-line explanation of that state, shown under the buttons. */
   hint: string;
-  /** Quiet re-check — announces a new version, otherwise says nothing. */
+  /** Manual "Check for updates": fetches the feed right away. */
   refresh: () => Promise<void>;
-  /** Button flow: check, confirm, download in-app, hand over to the installer. */
+  /** Button flow: confirm, download in-app, hand over to the installer. */
   runUpdate: () => Promise<void>;
 }
 
-/**
- * Native-only update flow.
- *
- * Checks the release feed as soon as the screen mounts (so a new version is
- * noticed without anyone pressing a button) and, once the user confirms,
- * downloads the APK inside the app with live progress before opening Android's
- * package installer. `enabled` keeps everything dormant on the web build, where
- * the service worker handles updates instead.
- *
- * A download is only offered when the published release is strictly newer than
- * the version baked into this bundle — see utils/updater.ts.
- */
-export function useAppUpdate(enabled: boolean, toast: Toast): AppUpdate {
-  const [check, setCheck] = useState<UpdateCheck | null>(null);
-  const [checking, setChecking] = useState(false);
-  const [downloading, setDownloading] = useState(false);
-  const [progress, setProgress] = useState<number | null>(null);
+interface UpdateState {
+  check: UpdateCheck | null;
+  checking: boolean;
+  downloading: boolean;
+  progress: number | null;
+}
 
-  const toastRef = useRef(toast);
-  const aliveRef = useRef(true);
-  const announcedRef = useRef(false);
+let state: UpdateState = { check: null, checking: false, downloading: false, progress: null };
+const listeners = new Set<() => void>();
+const announced = new Set<string>();
+let inFlight: Promise<UpdateCheck | null> | null = null;
 
-  useEffect(() => {
-    toastRef.current = toast;
-  }, [toast]);
+function emit() {
+  for (const listener of listeners) listener();
+}
 
-  useEffect(() => {
-    aliveRef.current = true;
-    return () => {
-      aliveRef.current = false;
-    };
-  }, []);
+function patch(next: Partial<UpdateState>) {
+  state = { ...state, ...next };
+  emit();
+}
 
-  const run = useCallback(
-    async (announce: boolean): Promise<UpdateCheck | null> => {
-      if (!enabled) return null;
-      setChecking(true);
-      const result = await checkForUpdate();
-      if (!aliveRef.current) return result;
-      setChecking(false);
-      if (!result) return null;
-      setCheck(result);
-      if (announce && result.status === "available" && !announcedRef.current) {
-        announcedRef.current = true;
-        toastRef.current(`New version ${releaseVersionLabel(result.release)} is available`, "info");
+function subscribe(listener: () => void) {
+  listeners.add(listener);
+  return () => {
+    listeners.delete(listener);
+  };
+}
+
+function getSnapshot() {
+  return state;
+}
+
+/** Shared check so several mounted screens never run duplicate requests. */
+function runCheck(manual: boolean, toast?: Toast): Promise<UpdateCheck | null> {
+  if (inFlight) return inFlight;
+  if (state.checking || state.downloading) return Promise.resolve(state.check);
+
+  patch({ checking: true });
+  inFlight = checkForUpdate({ manual })
+    .then((result) => {
+      if (result) {
+        patch({ check: result });
+        if (result.status === "available") {
+          const published = releaseVersionLabel(result.release);
+          if (!announced.has(published)) {
+            announced.add(published);
+            toast?.(`New version ${published} is available`, "info");
+          }
+        }
+      } else if (manual) {
+        toast?.("Couldn't check, try again later", "error");
       }
       return result;
-    },
-    [enabled]
-  );
+    })
+    .finally(() => {
+      inFlight = null;
+      patch({ checking: false });
+    });
+  return inFlight;
+}
+
+async function startUpdate(toast: Toast): Promise<void> {
+  const current = getSnapshot();
+  if (current.downloading) return;
+
+  const result = current.check ?? (await runCheck(true));
+  if (!result) {
+    toast("Couldn't check, try again later", "error");
+    return;
+  }
+
+  const published = releaseVersionLabel(result.release);
+  const installed = installedVersionLabel();
+
+  if (result.status === "current") {
+    toast(`You are on the latest version (${installed})`, "success");
+    return;
+  }
+  if (result.status === "preparing") {
+    toast(`${published} is preparing — try again shortly`, "info");
+    return;
+  }
+  if (!result.release.apkUrl) {
+    toast(`No Android package for ${published} yet`, "info");
+    return;
+  }
+
+  const question =
+    result.status === "unknown"
+      ? `Cannot compare versions (installed ${installed}, published ${published}). Download it anyway?`
+      : `Update AuraBeats ${installed} → ${published}? It downloads inside the app and opens the installer when it finishes.`;
+  if (!(await confirmAction({ title: "Update AuraBeats?", message: question, confirmLabel: "Update", always: true, tone: "normal" }))) return;
+
+  patch({ downloading: true, progress: 0 });
+  try {
+    await downloadAndInstallApk(result.release.apkUrl, (fraction) => {
+      patch({ progress: fraction });
+    });
+    toast("Download complete — opening the installer", "success");
+  } catch {
+    // Last resort on devices where the in-app pipeline is blocked.
+    toast("In-app download failed — opening the browser instead", "error");
+    window.open(result.release.apkUrl, "_blank");
+  } finally {
+    patch({ downloading: false, progress: null });
+  }
+}
+
+/**
+ * Native-only update flow, shared by the app shell, the home screen and
+ * Settings. Automatic checks run on app open and when the home screen is shown
+ * (at most once a minute within this run) and never report network errors.
+ * The manual check fetches the release feed immediately.
+ */
+export function useAppUpdate(enabled: boolean, toast: Toast, autoCheck = true): AppUpdate {
+  const current = useSyncExternalStore(subscribe, getSnapshot, getSnapshot);
+  const toastRef = useRef(toast);
+  toastRef.current = toast;
+
+  useEffect(() => {
+    if (!enabled || !autoCheck) return;
+    void runCheck(false, toastRef.current);
+  }, [enabled, autoCheck]);
 
   const refresh = useCallback(async () => {
-    await run(true);
-  }, [run]);
-
-  // Notice a new version the moment this screen opens.
-  useEffect(() => {
-    if (!enabled) return;
-    void run(true);
-  }, [enabled, run]);
+    if (!enabled || state.checking || state.downloading) return;
+    await runCheck(true, toastRef.current);
+  }, [enabled]);
 
   const runUpdate = useCallback(async () => {
-    if (!enabled || downloading) return;
-
-    const result = await run(false);
-    if (!aliveRef.current) return;
-
-    if (!result) {
-      toastRef.current("Could not reach the release feed", "error");
-      return;
-    }
-
-    const published = releaseVersionLabel(result.release);
-    const installed = installedVersionLabel();
-
-    if (result.status === "current") {
-      toastRef.current(`You are on the latest version (${installed})`, "success");
-      return;
-    }
-    if (result.status === "preparing") {
-      toastRef.current(`${published} is published but its Android package is not attached yet — try again shortly`, "info");
-      return;
-    }
-    if (!result.release.apkUrl) {
-      toastRef.current("No update package found", "info");
-      return;
-    }
-
-    const question =
-      result.status === "unknown"
-        ? `Cannot compare versions (installed ${installed}, published ${published}). Download it anyway?`
-        : `Update AuraBeats ${installed} → ${published}? It downloads inside the app and opens the installer when it finishes.`;
-    if (!(await confirmAction({ title: "Update AuraBeats?", message: question, confirmLabel: "Update", always: true, tone: "normal" }))) return;
-
-    setDownloading(true);
-    setProgress(0);
-    try {
-      await downloadAndInstallApk(result.release.apkUrl, (fraction) => {
-        if (aliveRef.current) setProgress(fraction);
-      });
-      if (aliveRef.current) toastRef.current("Download complete — opening the installer", "success");
-    } catch {
-      if (!aliveRef.current) return;
-      // Last resort on devices where the in-app pipeline is blocked.
-      toastRef.current("In-app download failed — opening the browser instead", "error");
-      window.open(result.release.apkUrl, "_blank");
-    } finally {
-      if (aliveRef.current) {
-        setDownloading(false);
-        setProgress(null);
-      }
-    }
-  }, [downloading, enabled, run]);
+    if (!enabled || state.downloading) return;
+    await startUpdate(toastRef.current);
+  }, [enabled]);
 
   const installed = installedVersionLabel();
-  const release = check?.release ?? null;
+  const release = current.check?.release ?? null;
   const published = release ? releaseVersionLabel(release) : "";
 
-  let label = "Check App Update";
-  let hint = `Installed ${installed}. Checks GitHub for a newer release.`;
+  let label = "Download update";
+  let hint = `Installed ${installed}. A newer version is checked through the GitHub release feed.`;
 
-  if (downloading) {
-    label = `Downloading update… ${progress !== null ? `${Math.round(progress * 100)}%` : ""}`;
+  if (current.downloading) {
+    label = `Downloading update… ${current.progress !== null ? `${Math.round(current.progress * 100)}%` : ""}`;
     hint = "Downloading inside the app — Android's installer opens by itself when it finishes.";
-  } else if (checking) {
-    label = "Checking for updates…";
-    hint = `Installed ${installed}. Talking to the release feed…`;
-  } else if (check?.status === "available" && release) {
+  } else if (current.check?.status === "available" && release) {
     const size = formatBytes(release.apkBytes);
     label = `Update to ${published}`;
     hint = `${installed} installed → ${published} available${size ? ` · ${size}` : ""}. Downloads inside the app, then opens the installer.`;
-  } else if (check?.status === "preparing" && release) {
+  } else if (current.check?.status === "preparing" && release) {
     label = `${published} is preparing`;
-    hint = `${published} is published but its APK is still being built into the release. Try again in a few minutes.`;
-  } else if (check?.status === "current") {
+    hint = `${published} is published but its Android package is still being attached. Try again in a few minutes.`;
+  } else if (current.check?.status === "current") {
     label = `Up to date · ${installed}`;
     hint = `${installed} is the newest release. Playlists, history and downloads stay untouched.`;
-  } else if (check?.status === "unknown" && release) {
-    label = "Check App Update";
+  } else if (current.check?.status === "unknown" && release) {
+    label = "Download update";
     hint = `Installed ${installed}, published ${published} — the two could not be compared, but you can still download it.`;
-  } else if (!check) {
-    hint = `Installed ${installed}. Checks GitHub for a newer release.`;
   }
 
-  return { check, checking, downloading, progress, label, hint, refresh, runUpdate };
+  return {
+    check: current.check,
+    checking: current.checking,
+    downloading: current.downloading,
+    progress: current.progress,
+    label,
+    hint,
+    refresh,
+    runUpdate,
+  };
 }

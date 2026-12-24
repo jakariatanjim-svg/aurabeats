@@ -3,17 +3,6 @@ import { getVideoSettings } from "@/services/video/settings";
 import { hlsPlayable } from "./hls";
 import { audioFor, type AudioStream, type MuxedStream, type StreamSet, type VideoStream } from "@/services/video/types";
 
-let probe: HTMLVideoElement | null = null;
-export function canPlay(mime: string): boolean {
-  if (typeof document === "undefined") return false;
-  probe ??= document.createElement("video");
-  try {
-    return probe.canPlayType(mime) !== "";
-  } catch {
-    return false;
-  }
-}
-
 /** Lower is better. H.264 is hardware-decoded everywhere (battery-friendly);
  *  VP9 is needed above 1080p; AV1 last (often software-decoded on phones). */
 function codecRank(mime: string): number {
@@ -44,15 +33,17 @@ export function hlsSupported(): boolean {
 }
 
 export function makePlan(s: StreamSet, audioTrack?: string | null): Plan | null {
+  // Never drop a format by canPlayType(): Android WebView often reports ""
+  // for 5K/8K VP9/AV1 codecs even when the decoder can play them, and a
+  // codec that truly fails falls through to the next quality in the player.
   if (s.live) {
     if (s.hls && hlsSupported()) return { mode: "hls", qualities: [], hls: s.hls };
-    const muxed = s.muxed.filter((m) => canPlay(m.mime));
+    const muxed = [...s.muxed].sort((a, b) => b.height - a.height);
     if (muxed.length) return { mode: "single", qualities: muxed.map((m) => ({ height: m.height, label: m.label, muxed: m })) };
     return null;
   }
 
   const audio = audioFor(s.audio, audioTrack)
-    .filter((a) => canPlay(a.mime))
     .sort((a, b) => {
       // Prefer Opus (better quality per bit), then bitrate.
       const ao = /opus/.test(a.mime) ? 1 : 0;
@@ -62,7 +53,7 @@ export function makePlan(s: StreamSet, audioTrack?: string | null): Plan | null 
 
   const byHeight = new Map<number, VideoStream>();
   for (const v of s.video) {
-    if (!v.height || !canPlay(v.mime)) continue;
+    if (!v.height) continue;
     const cur = byHeight.get(v.height);
     if (
       !cur ||
@@ -78,7 +69,7 @@ export function makePlan(s: StreamSet, audioTrack?: string | null): Plan | null 
 
   if (audio && videoQualities.length) return { mode: "dual", qualities: videoQualities, audio };
 
-  const muxed = s.muxed.filter((m) => canPlay(m.mime)).sort((a, b) => b.height - a.height);
+  const muxed = [...s.muxed].sort((a, b) => b.height - a.height);
   if (muxed.length) return { mode: "single", qualities: muxed.map((m) => ({ height: m.height, label: m.label, muxed: m })) };
   if (s.hls && hlsSupported()) return { mode: "hls", qualities: [], hls: s.hls };
   return null;

@@ -2,7 +2,7 @@
  * Video downloads.
  *
  *  - Website: one click opens YouTubePrint with the video already detected
- *    (MP4 with sound, up to 4K) — the same "replace the domain" trick the MP3
+ *    (MP4 with sound, all qualities) — the same "replace the domain" trick the MP3
  *    button uses.
  *  - Android app: downloads inside the app. The phone fetches the streams it
  *    already uses for playback and the native VideoSaver plugin joins picture

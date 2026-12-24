@@ -20,7 +20,7 @@ export function OfflineScreen({ onNavigate }: { onNavigate: (r: RouteKey) => voi
         <WifiOff className="h-9 w-9" />
       </span>
       <div>
-        <h2 className="text-xl font-black text-ink">You're offline</h2>
+        <h2 className="text-xl font-semibold text-ink">You're offline</h2>
         <p className="mt-1 text-[13px] text-ink3">Check your connection and try again.</p>
       </div>
       <div className="flex flex-wrap items-center justify-center gap-2">

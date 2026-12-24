@@ -369,7 +369,7 @@ export function WatchView({ id, onNavigate }: { id: string; onNavigate: (r: Rout
         <div className="mt-3.5 space-y-3">
           {info ? (
             <>
-              <h1 className="text-[17px] leading-snug font-black tracking-tight text-ink sm:text-xl">{info.title}</h1>
+              <h1 className="text-[17px] leading-snug font-semibold tracking-tight text-ink sm:text-xl">{info.title}</h1>
               <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-ink3">
                 {info.views !== undefined && <span>{formatCount(info.views)} views</span>}
                 {info.published && <span>· {relativeTime(info.published)}</span>}
@@ -461,7 +461,7 @@ export function WatchView({ id, onNavigate }: { id: string; onNavigate: (r: Rout
 
       {/* Related */}
       <aside className="mt-6 min-w-0 lg:mt-0">
-        <h2 className="mb-3 text-sm font-black text-ink">Up next</h2>
+        <h2 className="mb-3 text-sm font-semibold text-ink">Up next</h2>
         {related === null ? (
           <VideoRowSkeleton count={8} />
         ) : related.length === 0 ? (

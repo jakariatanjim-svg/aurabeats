@@ -32,7 +32,7 @@ jobs:
           # the Latest release's version (or the next one when none exists) — a label only
           python3 .github/scripts/version.py label-latest /tmp/tags.txt "$LATEST_TAG"
           VERSION=$(grep '^version=' "$GITHUB_OUTPUT" | tail -1 | cut -d= -f2)
-          echo "asset=AuraBeats-$VERSION.apk" >> "$GITHUB_OUTPUT"
+          echo "asset=aurabeats-$VERSION.apk" >> "$GITHUB_OUTPUT"
           echo "Version label: v$VERSION (not published)"
 
       - name: Prepare artifact label
@@ -299,7 +299,7 @@ jobs:
       - name: Upload artifact
         uses: actions/upload-artifact@v4
         with:
-          name: AuraBeats-${{ steps.label.outputs.ref }}-${{ steps.label.outputs.sha }}-v${{ steps.version.outputs.version }}
+          name: aurabeats-${{ steps.label.outputs.ref }}-${{ steps.label.outputs.sha }}-v${{ steps.version.outputs.version }}
           path: ${{ steps.version.outputs.asset }}
           if-no-files-found: error
           compression-level: 0

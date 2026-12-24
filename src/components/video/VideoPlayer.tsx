@@ -1,7 +1,7 @@
 /**
  * Ad-free video player.
  *
- *  - "dual":   separate video + audio files (how YouTube serves 480p…4K).
+ *  - "dual":   separate video + audio files (how YouTube serves 480p…8K).
  *              A muted <video> follows an <audio> master clock; drift is
  *              corrected with tiny playback-rate nudges, big drift with a seek.
  *              Website: both files instead go piece by piece into ONE <video>
@@ -128,11 +128,13 @@ export function VideoPlayer({ details, startAt = 0, musicPlaying, onPlayStart, o
   const inPip = usePipActive();
   const pipOk = usePipSupported();
   const [auto, setAuto] = useState(settings.quality === "auto");
-  const [qIndex, setQIndex] = useState(() =>
-    plan && plan.qualities.length
-      ? pickQuality(plan.qualities, settings.quality === "auto" ? autoHeight(null) : Math.min(settings.quality, dataCap()))
-      : 0,
-  );
+  const [qIndex, setQIndex] = useState(() => {
+    if (!plan?.qualities.length) return 0;
+    if (settings.quality === "auto") return pickQuality(plan.qualities, autoHeight(null));
+    // "all" has no ceiling — start at the video's highest available quality.
+    const cap = settings.quality === "all" ? Infinity : settings.quality;
+    return pickQuality(plan.qualities, Math.min(cap, dataCap()));
+  });
   const [playing, setPlaying] = useState(false);
   const [buffering, setBuffering] = useState(true);
   const [time, setTime] = useState(startAt);
@@ -1391,7 +1393,9 @@ export function VideoPlayer({ details, startAt = 0, musicPlaying, onPlayStart, o
         inPip && "rounded-none!",
         fs === "native" && "h-full",
         fs === "css" && "fixed inset-0 z-[200] pt-(--sa-top) pb-(--sa-bottom)",
-        !showUi && "cursor-none",
+        // Hide the pointer only in full screen when controls are away — never
+        // on the mini player, or it vanishes while aiming for its buttons.
+        fs !== "off" && !mini && !showUi && "cursor-none",
       )}
     >
       <video
@@ -1450,7 +1454,7 @@ export function VideoPlayer({ details, startAt = 0, musicPlaying, onPlayStart, o
       {level && (
         <div
           className={cn(
-            "pointer-events-none absolute top-1/2 z-[7] flex -translate-y-1/2 animate-fade-in flex-col items-center gap-2 rounded-full bg-black/60 px-2 py-3 backdrop-blur-sm",
+            "pointer-events-none absolute top-1/2 z-[7] flex -translate-y-1/2 animate-fade-in flex-col items-center gap-2 rounded-full bg-black/60 px-2 py-3 ",
             level.kind === "bright" ? "left-[8%]" : "right-[8%]",
           )}
         >
@@ -1462,7 +1466,7 @@ export function VideoPlayer({ details, startAt = 0, musicPlaying, onPlayStart, o
         </div>
       )}
       {slideTo && (
-        <span className="pointer-events-none absolute top-1/2 left-1/2 z-[7] -translate-x-1/2 -translate-y-1/2 rounded-2xl bg-black/65 px-4 py-2 text-center text-sm font-bold tabular-nums backdrop-blur-sm">
+        <span className="pointer-events-none absolute top-1/2 left-1/2 z-[7] -translate-x-1/2 -translate-y-1/2 rounded-2xl bg-black/65 px-4 py-2 text-center text-sm font-bold tabular-nums ">
           <span className="block text-lg">{formatTime(slideTo.to)}</span>
           <span className="text-white/70">
             {slideTo.d >= 0 ? "+" : "−"}
@@ -1498,7 +1502,7 @@ export function VideoPlayer({ details, startAt = 0, musicPlaying, onPlayStart, o
               type="button"
               onClick={togglePlay}
               aria-label={playing ? "Pause" : "Play"}
-              className="pointer-events-auto flex h-16 w-16 items-center justify-center rounded-full bg-black/45 backdrop-blur-sm transition active:scale-95"
+              className="pointer-events-auto flex h-16 w-16 items-center justify-center rounded-full bg-black/45  transition active:opacity-80"
             >
               {playing ? <Pause className="h-7 w-7 fill-current" /> : <Play className="ml-1 h-7 w-7 fill-current" />}
             </button>
@@ -1555,7 +1559,7 @@ export function VideoPlayer({ details, startAt = 0, musicPlaying, onPlayStart, o
                 barWidth={seekHover?.w}
               />
             )}
-            <div className="absolute inset-x-0 h-1 rounded-full bg-white/25 transition-all group-hover/seek:h-1.5">
+            <div className="absolute inset-x-0 h-1 rounded-full bg-white/25 transition-colors group-hover/seek:h-1.5">
               <div className="absolute inset-y-0 left-0 rounded-full bg-white/35" style={{ width: `${bufPct}%` }} />
               <ChapterMarks id={details.id} duration={duration} />
               <div className="absolute inset-y-0 left-0 rounded-full bg-accent" style={{ width: `${pct}%` }} />
@@ -1638,8 +1642,8 @@ export function VideoPlayer({ details, startAt = 0, musicPlaying, onPlayStart, o
           <CtlBtn label="Quality & speed" active={menu} onClick={() => setMenu((m) => !m)}>
             <Settings2 className="h-5 w-5" />
             {quality && quality.height >= 720 && (
-              <span className="absolute top-0 -right-0.5 rounded bg-accent px-1 text-[9px] leading-[13px] font-black text-white">
-                {quality.height >= 2160 ? "4K" : "HD"}
+              <span className="absolute top-0 -right-0.5 rounded bg-accent px-1 text-[9px] leading-[13px] font-semibold text-white">
+                {quality.height >= 4320 ? "8K" : quality.height >= 2880 ? "5K" : quality.height >= 2160 ? "4K" : "HD"}
               </span>
             )}
           </CtlBtn>
@@ -1662,7 +1666,7 @@ export function VideoPlayer({ details, startAt = 0, musicPlaying, onPlayStart, o
         >
           {plan.qualities.length > 0 && (
             <>
-              <p className="mb-1.5 px-1 text-[10px] font-bold tracking-widest text-white/50 uppercase">Quality</p>
+ <p className="mb-1.5 px-1 text-[10px] font-medium st text-white/50 ">Quality</p>
               <MenuItem
                 active={auto}
                 onClick={() => changeQuality(pickQuality(plan.qualities, autoHeight(boxRef.current)), true)}
@@ -1672,14 +1676,14 @@ export function VideoPlayer({ details, startAt = 0, musicPlaying, onPlayStart, o
               {plan.qualities.map((q, i) => (
                 <MenuItem key={q.height} active={!auto && i === qIndex} onClick={() => changeQuality(i)}>
                   {q.label}
-                  {q.height >= 2160 ? <Badge>4K</Badge> : q.height >= 1440 ? <Badge>QHD</Badge> : q.height >= 720 ? <Badge>HD</Badge> : null}
+                  {q.height >= 4320 ? <Badge>8K</Badge> : q.height >= 2880 ? <Badge>5K</Badge> : q.height >= 2160 ? <Badge>4K</Badge> : q.height >= 1440 ? <Badge>QHD</Badge> : q.height >= 720 ? <Badge>HD</Badge> : null}
                 </MenuItem>
               ))}
             </>
           )}
           {(details.captions?.length ?? 0) > 0 && (
             <>
-              <p className="mt-3 mb-1.5 flex items-center gap-1 px-1 text-[10px] font-bold tracking-widest text-white/50 uppercase">
+ <p className="mt-3 mb-1.5 flex items-center gap-1 px-1 text-[10px] font-medium st text-white/50 ">
                 <Subtitles className="h-3 w-3" /> Captions
               </p>
               <MenuItem active={!ccTrack} onClick={() => pickCc(null)}>
@@ -1695,7 +1699,7 @@ export function VideoPlayer({ details, startAt = 0, musicPlaying, onPlayStart, o
           )}
           {dual && tracks.length > 0 && (
             <>
-              <p className="mt-3 mb-1.5 flex items-center gap-1 px-1 text-[10px] font-bold tracking-widest text-white/50 uppercase">
+ <p className="mt-3 mb-1.5 flex items-center gap-1 px-1 text-[10px] font-medium st text-white/50 ">
                 <Languages className="h-3 w-3" /> Audio track
               </p>
               {tracks.map((t) => (
@@ -1709,7 +1713,7 @@ export function VideoPlayer({ details, startAt = 0, musicPlaying, onPlayStart, o
               ))}
             </>
           )}
-          <p className="mt-3 mb-1.5 flex items-center gap-1 px-1 text-[10px] font-bold tracking-widest text-white/50 uppercase">
+ <p className="mt-3 mb-1.5 flex items-center gap-1 px-1 text-[10px] font-medium st text-white/50 ">
             <Gauge className="h-3 w-3" /> Speed
           </p>
           <div className="grid grid-cols-5 gap-1">
@@ -1738,7 +1742,7 @@ function CtlBtn({ children, label, onClick, active }: { children: React.ReactNod
       aria-label={label}
       onClick={onClick}
       className={cn(
-        "relative flex h-10 w-10 shrink-0 items-center justify-center rounded-full transition hover:bg-white/15 active:scale-95",
+        "relative flex h-10 w-10 shrink-0 items-center justify-center rounded-full transition hover:bg-white/15 active:opacity-80",
         active && "text-accent",
       )}
     >
@@ -1761,5 +1765,5 @@ function MenuItem({ children, active, onClick }: { children: React.ReactNode; ac
 }
 
 function Badge({ children }: { children: React.ReactNode }) {
-  return <span className="rounded bg-white/15 px-1 text-[9px] font-black">{children}</span>;
+  return <span className="rounded bg-white/15 px-1 text-[9px] font-semibold">{children}</span>;
 }

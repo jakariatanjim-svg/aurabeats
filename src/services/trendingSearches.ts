@@ -4,17 +4,19 @@
  */
 import type { SearchMode } from "@/utils/searchHistory";
 import { guessRegion } from "@/services/video/settings";
-import { http } from "@/services/video/net";
+import { http, isNative } from "@/services/video/net";
 
 const memo = new Map<string, { at: number; list: string[] }>();
 const inflight = new Map<string, Promise<string[]>>();
 const TTL = 15 * 60 * 1000;
 
 async function build(region: string): Promise<string[]> {
-  // Browser CORS fallback transports only public RSS metadata, never history.
+  // No keyless CORS proxy works in browsers now (2026), so this RSS only
+  // loads on native; on the website it fails fast instead of hanging 10 s.
+  if (!isNative) return [];
   const xml = await http<string>(
     `https://trends.google.com/trending/rss?geo=${encodeURIComponent(region)}`,
-    { timeout: 5000 }, "text", "fallback",
+    { timeout: 5000 }, "text",
   );
   const doc = new DOMParser().parseFromString(xml, "application/xml");
   if (doc.querySelector("parsererror") || !doc.querySelector("rss > channel")) return [];

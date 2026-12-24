@@ -414,7 +414,7 @@ function Guide({ route, onNavigate, onClose }: { route: RouteKey; onNavigate: (r
             <WaveformLogo className="h-5 w-5" />
           </span>
           <div key={i} className="min-w-0 flex-1 animate-fade-in">
-            <p className="pr-6 text-[15px] font-black tracking-tight text-ink">{step.title}</p>
+            <p className="pr-6 text-[15px] font-semibold tracking-tight text-ink">{step.title}</p>
             <div className="mt-1 text-[13px] leading-relaxed text-ink2">{step.body}</div>
           </div>
           <button
@@ -476,12 +476,12 @@ function Ask({ onAnswer }: { onAnswer: (yes: boolean) => void }) {
       aria-modal="true"
       aria-label="New to AuraBeats?"
     >
-      <div className="absolute inset-0 bg-black/55 backdrop-blur-sm animate-fade-in" />
+      <div className="absolute inset-0 bg-black/55  animate-fade-in" />
       <div className="blur-panel surface-raised relative z-10 w-[min(100%,24rem)] animate-slide-up p-6 text-center shadow-2xl sm:animate-scale-in">
-        <span className="mx-auto flex h-16 w-16 items-center justify-center rounded-[22px] bg-gradient-to-br from-[#3b82f6] to-[#22d3ee] text-white animate-float animate-pulse-glow">
+        <span className="mx-auto flex h-16 w-16 items-center justify-center rounded-[22px] bg-gradient-to-br from-[#3b82f6] to-[#22d3ee] text-white animate-float -glow">
           <WaveformLogo className="h-8 w-8" />
         </span>
-        <h3 className="mt-4 text-xl font-black tracking-tight text-ink">New to AuraBeats?</h3>
+        <h3 className="mt-4 text-xl font-semibold tracking-tight text-ink">New to AuraBeats?</h3>
         <p className="mt-1.5 text-[13px] leading-relaxed text-ink2">Let me show you around the app. It takes under a minute.</p>
         <div className="mt-5 flex flex-col gap-2">
           <Button onClick={() => answer(true)} className="w-full py-2.5">

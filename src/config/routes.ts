@@ -18,4 +18,8 @@ export const CLEAN_PATHS: string[] = [
   "/video/search",
   "/video/subs",
   "/video/library",
+  "/video/history",
+  "/video/later",
+  "/video/liked",
+  "/video/playlists",
 ];

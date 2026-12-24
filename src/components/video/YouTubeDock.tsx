@@ -1498,7 +1498,7 @@ function DockPlayer({ navigate, musicBar }: { navigate: (r: RouteKey) => void; m
         {passThrough && !error && !ad && (
           <span
             className={cn(
-              "pointer-events-none absolute top-3 left-3 z-10 inline-flex animate-pulse items-center gap-2 rounded-full bg-white px-3.5 py-2 text-xs font-bold text-black shadow-lg",
+              "pointer-events-none absolute top-3 left-3 z-10 inline-flex  items-center gap-2 rounded-full bg-white px-3.5 py-2 text-xs font-bold text-black shadow-lg",
               mode === "mini" && "top-2 left-2 px-2.5 py-1.5 text-[11px]",
             )}
           >
@@ -1709,7 +1709,7 @@ function DockPlayer({ navigate, musicBar }: { navigate: (r: RouteKey) => void; m
                     value={muted || needsUnmute ? 0 : volume}
                     onChange={(e) => setVolume(Number(e.target.value))}
                     aria-label="Volume"
-                    className="hidden h-1 w-0 cursor-pointer accent-white opacity-0 transition-all group-hover/vol:w-20 group-hover/vol:opacity-100 focus:w-20 focus:opacity-100 sm:block"
+                    className="hidden h-1 w-0 cursor-pointer accent-white opacity-0 transition-colors group-hover/vol:w-20 group-hover/vol:opacity-100 focus:w-20 focus:opacity-100 sm:block"
                   />}
                 </div>
                 <span className="ml-1.5 text-[12px] font-semibold tabular-nums text-white/90 sm:text-[13px]">
@@ -1761,7 +1761,7 @@ function DockPlayer({ navigate, musicBar }: { navigate: (r: RouteKey) => void; m
                             {[...realLevels, "auto"].map((q) => (
                               <MenuPick key={q} on={effQ === q} onClick={() => pickQuality(q)}>
                                 {q === "auto" ? `Auto${qualityLabel(quality) !== "Auto" ? ` (${qualityLabel(quality)})` : ""}` : qualityLabel(q)}
-                                {qualityTag(q) && <sup className="ml-1 text-[9px] font-black text-red-400">{qualityTag(q)}</sup>}
+                                {qualityTag(q) && <sup className="ml-1 text-[9px] font-semibold text-red-400">{qualityTag(q)}</sup>}
                               </MenuPick>
                             ))}
                           </div>
@@ -1883,7 +1883,7 @@ function CtrlBtn({ label, onClick, className, children }: { label: string; onCli
         e.stopPropagation();
         onClick();
       }}
-      className={cn("inline-flex items-center justify-center rounded-full p-2 text-white transition hover:bg-white/15 active:scale-95", className)}
+      className={cn("inline-flex items-center justify-center rounded-full p-2 text-white transition hover:bg-white/15 active:opacity-80", className)}
     >
       {children}
     </button>

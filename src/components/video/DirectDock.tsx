@@ -1,6 +1,6 @@
 /**
  * Website "real player": when the AuraBeats extension (1.2+) is connected,
- * the shared player plays the video's own files (any quality, up to 4x, no
+ * the shared player plays the video's own files (all qualities, no
  * ads, also videos whose owner blocked embedding) instead of YouTube's
  * embedded player. Same places as the embedded one: over the watch page's
  * slot, or small in a corner while browsing. Anything it can't play falls
@@ -200,10 +200,10 @@ export function DirectDock({
           <div className="pointer-events-none absolute inset-x-0 top-0 flex items-start justify-between gap-2 bg-gradient-to-b from-black/70 to-transparent p-2 transition-opacity sm:opacity-0 sm:group-hover:opacity-100">
             <p className="line-clamp-1 text-xs font-bold text-white">{d.meta?.title}</p>
             <span className="pointer-events-auto flex gap-1">
-              <button type="button" aria-label="Open" onClick={() => d.id && navigate(`watch:${d.id}`)} className="rounded-full bg-black/50 p-1.5 text-white">
+              <button type="button" aria-label="Open" onClick={() => d.id && navigate(`watch:${d.id}`)} className="cursor-pointer rounded-full bg-black/50 p-1.5 text-white">
                 <Maximize2 className="h-3.5 w-3.5" />
               </button>
-              <button type="button" aria-label="Close" onClick={() => dock.close()} className="rounded-full bg-black/50 p-1.5 text-white">
+              <button type="button" aria-label="Close" onClick={() => dock.close()} className="cursor-pointer rounded-full bg-black/50 p-1.5 text-white">
                 <X className="h-3.5 w-3.5" />
               </button>
             </span>
