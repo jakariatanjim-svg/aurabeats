@@ -1393,7 +1393,9 @@ export function VideoPlayer({ details, startAt = 0, musicPlaying, onPlayStart, o
         inPip && "rounded-none!",
         fs === "native" && "h-full",
         fs === "css" && "fixed inset-0 z-[200] pt-(--sa-top) pb-(--sa-bottom)",
-        !showUi && "cursor-none",
+        // Hide the pointer only in full screen when controls are away — never
+        // on the mini player, or it vanishes while aiming for its buttons.
+        fs !== "off" && !mini && !showUi && "cursor-none",
       )}
     >
       <video
