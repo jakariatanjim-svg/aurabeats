@@ -77,7 +77,7 @@ self.addEventListener("fetch", (event) => {
     );
     return;
   }
-  if (req.mode !== "navigate") return; // icons, manifest…: plain network
+  if (req.mode !== "navigate" && url.pathname !== "/manifest.json") return; // icons: plain network, manifest: live season icons
 
   event.respondWith(
     (async () => {
