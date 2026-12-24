@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 48" preserveAspectRatio="none">
+  <defs>
+    <linearGradient id="snow" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffffff"/>
+      <stop offset="0.62" stop-color="#f2faff"/>
+      <stop offset="1" stop-color="#d3ecff"/>
+    </linearGradient>
+    <linearGradient id="rim" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#7dd3fc" stop-opacity="0.55"/>
+      <stop offset="1" stop-color="#38bdf8" stop-opacity="0.12"/>
+    </linearGradient>
+  </defs>
+  <!-- cold shadow just under the snow shelf -->
+  <path d="M0 0H400V20C384 13 370 28 350 21C332 15 316 31 296 23C278 16 260 32 240 24C222 17 204 31 184 23C166 15 148 30 128 22C110 15 92 30 74 22C56 14 38 28 20 20C12 16 6 18 0 16Z" fill="url(#rim)"/>
+  <!-- powder snow layer draped over the top edge -->
+  <path d="M0 0H400V15C386 8 372 22 352 16C334 10 318 25 298 18C280 12 262 26 242 19C224 13 206 26 186 18C168 11 150 25 130 17C112 10 94 24 76 16C58 9 40 23 22 15C12 11 6 13 0 11Z" fill="url(#snow)"/>
+  <!-- soft melting drips -->
+  <path d="M75 16C73 26 76 33 78 33C80 33 81 26 80 16Z" fill="#e8f6ff"/>
+  <path d="M297 18C295 29 298 36 300 36C302 36 303 28 302 18Z" fill="#e8f6ff"/>
+  <path d="M185 18C184 24 186 28 187 28C189 28 189 23 189 18Z" fill="#eff9ff"/>
+  <!-- powder grains -->
+  <circle cx="44" cy="24" r="1.6" fill="#ffffff" opacity="0.9"/>
+  <circle cx="132" cy="25" r="1.2" fill="#ffffff" opacity="0.8"/>
+  <circle cx="222" cy="27" r="1.5" fill="#ffffff" opacity="0.85"/>
+  <circle cx="338" cy="25" r="1.3" fill="#ffffff" opacity="0.9"/>
+</svg>

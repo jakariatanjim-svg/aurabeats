@@ -175,13 +175,28 @@ jobs:
           print("Declared:", add or "already present")
           PY
 
-      - name: Set app icon
+      - name: Set seasonal app icon
         run: |
-          for dir in mipmap-mdpi mipmap-hdpi mipmap-xhdpi mipmap-xxhdpi mipmap-xxxhdpi; do
-            cp public/icon-512.png "android/app/src/main/res/${dir}/ic_launcher.png" 2>/dev/null || true
-            cp public/icon-512.png "android/app/src/main/res/${dir}/ic_launcher_round.png" 2>/dev/null || true
-            cp public/icon-512.png "android/app/src/main/res/${dir}/ic_launcher_foreground.png" 2>/dev/null || true
-          done
+          python3 - <<'PY'
+          from datetime import datetime, timedelta, timezone
+          from pathlib import Path
+          import shutil
+
+          bd = datetime.now(timezone(timedelta(hours=6)))
+          m, d = bd.month, bd.day
+          season = "summer" if 3 <= m <= 9 else "winter"
+          event = "new-year" if (m, d) == (1, 1) else "pohela-boishakh" if (m, d) == (4, 14) else "christmas" if (m, d) == (12, 25) else "none"
+          icon = event if event != "none" else season
+          src = Path("public/icons") / f"{icon}.png"
+          if not src.is_file():
+              src = Path("public/icon-512.png")
+          for folder in ("mipmap-mdpi", "mipmap-hdpi", "mipmap-xhdpi", "mipmap-xxhdpi", "mipmap-xxxhdpi"):
+              for name in ("ic_launcher.png", "ic_launcher_round.png", "ic_launcher_foreground.png"):
+                  dst = Path("android/app/src/main/res") / folder / name
+                  dst.parent.mkdir(parents=True, exist_ok=True)
+                  shutil.copyfile(src, dst)
+          print("Seasonal launcher icon:", icon)
+          PY
 
       # versionCode must strictly increase or Android refuses the APK as a
       # downgrade. major*100 + minor*10 + patch keeps rising across X.Y and X.Y.Z

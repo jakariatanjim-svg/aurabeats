@@ -1,0 +1,202 @@
+/* ============================================================================
+   Automatic seasons — no toggle. Wired by html[data-season] from the device
+   clock (Asia/Dhaka). Summer brings warm sunlit glass and amber highlights;
+   winter brings frost, snow powder on top edges and fully frozen ice buttons.
+   ============================================================================ */
+
+/* ------------------------------ SUMMER ----------------------------------- */
+:root[data-season="summer"] {
+  --season-warm: #f59e0b;
+  --season-sun: #fbbf24;
+  --season-sheen: linear-gradient(165deg, rgb(255 251 235 / 0.34) 0%, rgb(253 224 71 / 0.08) 48%, transparent 100%);
+  --season-edge: color-mix(in srgb, var(--season-sun) 34%, transparent);
+}
+
+[data-season="summer"] :is(.ab-sidebar, .ab-navbar, .blur-panel) {
+  background-image: var(--season-sheen), var(--ab-r-sheen, var(--panel-sheen, none));
+  border-color: var(--season-edge);
+}
+
+[data-season="summer"] .ab-primary {
+  background-image: linear-gradient(160deg, #fbbf24, #f97316);
+  color: #fff;
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.45), 0 8px 20px -8px rgb(245 158 11 / 0.65);
+}
+
+/* Warm sun-motes behind the liquid ambiance, never covering controls. */
+[data-season="summer"] .ab-ambient::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0.5;
+  background-image: radial-gradient(circle at 18% 22%, rgb(251 191 36 / 0.22), transparent 34%),
+    radial-gradient(circle at 82% 16%, rgb(251 146 60 / 0.16), transparent 30%),
+    radial-gradient(circle at 62% 88%, rgb(250 204 21 / 0.12), transparent 38%);
+}
+
+/* ------------------------------ WINTER ----------------------------------- */
+:root[data-season="winter"] {
+  --season-ice: #7dd3fc;
+  --season-frost: #e0f2fe;
+  --season-ice-line: color-mix(in srgb, var(--season-ice) 42%, transparent);
+}
+
+/* Powder snow layer: a soft snow shelf on top of frozen buttons and a
+   lighter snow ridge along wide surfaces. Hand-drawn SVG shapes give a real
+   drift edge (not a straight CSS border), with a cold shadow underneath. */
+[data-season="winter"] :is(.ab-frozen, .ab-primary)::before {
+  content: "";
+  position: absolute;
+  z-index: 3;
+  inset: 0 0 auto;
+  height: 16px;
+  pointer-events: none;
+  border-radius: inherit;
+  background: url("/snow-cap.svg") top center / 100% 16px no-repeat;
+}
+[data-season="winter"] .ab-primary::before {
+  height: 11px; /* keep the play/pause glyph clear */
+  background-size: 100% 11px;
+}
+[data-season="winter"] .ab-frozen:not(.ab-primary)::before {
+  height: 20px;
+  background-size: 100% 20px;
+}
+
+[data-season="winter"] :is(.ab-sidebar, .ab-navbar, .surface-raised.relative) {
+  --snow-radius: var(--panel-radius, 24px);
+  --snow-clip: 36px;
+}
+[data-season="winter"] .ab-navbar { --snow-radius: 0px; --snow-clip: 9px; }
+
+/* A snow rim along the rounded top of floating panels (the left menu stays
+   completely clear of snow). */
+[data-season="winter"] .surface-raised.relative::after {
+  content: "";
+  position: absolute;
+  z-index: 2;
+  inset: -1px;
+  pointer-events: none;
+  border-radius: var(--snow-radius);
+  padding: 12px;
+  background:
+    url("/snow-ridge.svg") top left / 240px 12px repeat-x,
+    linear-gradient(180deg, #ffffff 0%, #e6f6ff 55%, rgb(186 230 253 / 0.25) 100%);
+  clip-path: inset(0 0 calc(100% - var(--snow-clip)) 0 round var(--snow-radius));
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  mask-composite: exclude;
+}
+[data-season="winter"] .ab-navbar::after {
+  content: "";
+  position: absolute;
+  z-index: 2;
+  inset: 0 0 auto;
+  height: 9px;
+  pointer-events: none;
+  background: url("/snow-ridge.svg") top left / 240px 9px repeat-x;
+}
+
+[data-season="winter"] :is(.ab-sidebar, .ab-navbar, .blur-panel) {
+  background-image: linear-gradient(180deg, rgb(224 242 254 / 0.26) 0%, transparent 40%),
+    var(--ab-r-sheen, var(--panel-sheen, none));
+  border-color: var(--season-ice-line);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.6), var(--ab-ring), var(--ab-inset), var(--ab-drop);
+}
+
+/* Fully frozen / freezer-glass buttons: icy gradient with diagonal freezer
+   glints, thick frosted rim, snow shelf on top and a hard ice-block shadow. */
+[data-season="winter"] .ab-primary,
+[data-season="winter"] .ab-frozen {
+  position: relative;
+  overflow: hidden;
+  background-image:
+    linear-gradient(115deg, transparent 26%, rgb(255 255 255 / 0.42) 31%, transparent 36%, transparent 58%, rgb(255 255 255 / 0.28) 63%, transparent 68%),
+    linear-gradient(160deg, #f0f9ff 0%, #bae6fd 32%, #7dd3fc 68%, #38bdf8 100%) !important;
+  color: #082f49 !important;
+  border: 1px solid rgb(255 255 255 / 0.85) !important;
+  box-shadow: inset 0 2px 4px rgb(255 255 255 / 0.95), inset 0 -3px 8px rgb(14 165 233 / 0.35),
+    0 2px 0 rgb(125 211 252 / 0.55), 0 8px 18px -6px rgb(56 189 248 / 0.55) !important;
+  text-shadow: 0 1px 0 rgb(255 255 255 / 0.8);
+}
+
+[data-season="winter"] .ab-primary:hover,
+[data-season="winter"] .ab-frozen:hover {
+  background-image:
+    linear-gradient(115deg, transparent 26%, rgb(255 255 255 / 0.5) 31%, transparent 36%, transparent 58%, rgb(255 255 255 / 0.32) 63%, transparent 68%),
+    linear-gradient(160deg, #ffffff 0%, #dbeafe 34%, #93c5fd 70%, #60a5fa 100%) !important;
+}
+
+[data-season="winter"] .ab-primary:active,
+[data-season="winter"] .ab-frozen:active {
+  box-shadow: inset 0 3px 8px rgb(3 105 161 / 0.4), inset 0 -1px 2px rgb(255 255 255 / 0.8) !important;
+}
+
+[data-season="winter"] .ab-seg,
+[data-season="winter"] .ab-chip {
+  border-color: var(--season-ice-line);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.55);
+}
+
+[data-season="winter"] .ab-seg [data-active="true"],
+[data-season="winter"] .ab-nav-item[data-active="true"],
+[data-season="winter"] .ab-navbtn[data-active="true"] {
+  background-image: linear-gradient(180deg, rgb(224 242 254 / 0.85), rgb(125 211 252 / 0.35)) !important;
+  border-color: rgb(255 255 255 / 0.7);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.9), 0 2px 10px -4px rgb(56 189 248 / 0.45);
+}
+
+/* Gentle falling snow behind the app (pointer-events none, no layout cost). */
+[data-season="winter"] .ab-ambient::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0.7;
+  background-image: radial-gradient(2px 2px at 12% 14%, #fff, transparent),
+    radial-gradient(1.5px 1.5px at 27% 44%, #fff, transparent),
+    radial-gradient(2.5px 2.5px at 48% 22%, #e0f2fe, transparent),
+    radial-gradient(1.5px 1.5px at 64% 68%, #fff, transparent),
+    radial-gradient(2px 2px at 81% 36%, #fff, transparent),
+    radial-gradient(1.5px 1.5px at 93% 78%, #e0f2fe, transparent),
+    radial-gradient(2px 2px at 36% 86%, #fff, transparent);
+  background-size: 320px 320px;
+  animation: ab-snowfall 18s linear infinite;
+}
+
+@keyframes ab-snowfall {
+  from { transform: translateY(0); }
+  to { transform: translateY(320px); }
+}
+
+/* Respect reduced motion and the "blur off" low-power setting. */
+@media (prefers-reduced-motion: reduce) {
+  [data-season="winter"] .ab-ambient::after { animation: none; }
+}
+[data-blur="off"][data-season="winter"] .ab-ambient::after,
+[data-blur="off"][data-season="summer"] .ab-ambient::after { display: none; }
+
+/* In-app generated season/event icon in the logo slots. */
+.ab-season-logo {
+  box-shadow: 0 8px 20px -8px rgb(59 130 246 / 0.45);
+}
+[data-season="winter"] .ab-season-logo {
+  box-shadow: 0 6px 16px -8px rgb(56 189 248 / 0.5);
+}
+[data-season="summer"] .ab-season-logo {
+  box-shadow: 0 8px 18px -8px rgb(245 158 11 / 0.55);
+}
+
+[data-season="summer"] .ab-btn-solid {
+  background-image: linear-gradient(160deg, #fbbf24, #f97316) !important;
+  color: #fff !important;
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.4), 0 8px 20px -8px rgb(245 158 11 / 0.6) !important;
+}
+[data-season="winter"] .ab-btn-outline,
+[data-season="winter"] .ab-chip {
+  border-color: var(--season-ice-line) !important;
+  background-image: linear-gradient(180deg, rgb(240 249 255 / 0.65), rgb(186 230 253 / 0.22)) !important;
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.85), 0 2px 8px -4px rgb(56 189 248 / 0.35);
+}
