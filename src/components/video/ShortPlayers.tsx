@@ -68,6 +68,7 @@ export function EmbedShort({ id, muted, volume = 1, onState, ref }: ShortPlayerP
   mutedRef.current = muted;
   const volRef = useRef(volume);
   volRef.current = volume;
+  const rateRef = useRef(1);
   const [cc, setCc] = useState<string | null>(null);
   const ccRef = useRef(cc);
   ccRef.current = cc;
@@ -95,6 +96,7 @@ export function EmbedShort({ id, muted, volume = 1, onState, ref }: ShortPlayerP
               if (!alive) return;
               p.current = e.target;
               e.target.setVolume(Math.round(volRef.current * 100));
+              e.target.setPlaybackRate(rateRef.current);
               if (mutedRef.current) e.target.mute();
               else e.target.unMute();
               e.target.playVideo();
@@ -236,7 +238,10 @@ export function EmbedShort({ id, muted, volume = 1, onState, ref }: ShortPlayerP
       } else pl.setOption("captions", "track", {});
       setCc(lang);
     },
-    setRate: (r) => p.current?.setPlaybackRate(r),
+    setRate: (r) => {
+      rateRef.current = r;
+      p.current?.setPlaybackRate(r);
+    },
   }));
 
   return (
