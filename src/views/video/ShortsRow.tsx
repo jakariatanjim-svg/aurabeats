@@ -5,8 +5,8 @@
  * each with different Shorts. A tap opens the Shorts player there.
  */
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { ChevronDown, ChevronUp, Clapperboard } from "lucide-react";
-import { SectionHeader, Skeleton } from "@/components/ui";
+import { ChevronDown, Clapperboard } from "lucide-react";
+import { Skeleton } from "@/components/ui";
 import { ShortsSource, openShortsAt, type ShortItem } from "@/services/yt/shorts";
 import { ytSession } from "@/services/yt/session";
 import { routeToPath } from "@/routes";
@@ -52,7 +52,7 @@ export function ShortTile({ s, list, index, className }: { s: ShortItem; list: S
             const img = e.currentTarget;
             if (!img.src.includes("hqdefault")) img.src = `https://i.ytimg.com/vi/${s.id}/hqdefault.jpg`;
           }}
-          className="h-full w-full object-cover transition duration-300 group-"
+          className="h-full w-full object-cover"
         />
       </span>
       {s.title && <span className="mt-2 line-clamp-2 text-[14px] leading-snug font-semibold text-ink">{s.title}</span>}
@@ -61,13 +61,13 @@ export function ShortTile({ s, list, index, className }: { s: ShortItem; list: S
   );
 }
 
-/** How many tiles fit in one row of the computer grid. */
+/** How many tiles fit in one row of the computer grid (YouTube shows 6). */
 function useColumns(ref: React.RefObject<HTMLElement | null>) {
-  const [cols, setCols] = useState(5);
+  const [cols, setCols] = useState(6);
   useLayoutEffect(() => {
     const el = ref.current;
     if (!el) return;
-    const fit = () => setCols(Math.max(2, Math.floor((el.clientWidth + 16) / (170 + 16))));
+    const fit = () => setCols(Math.max(2, Math.min(6, Math.floor((el.clientWidth + 16) / (170 + 16)))));
     fit();
     const ro = new ResizeObserver(fit);
     ro.observe(el);
@@ -82,11 +82,26 @@ export function ShortsShelf({ list, title = "Shorts" }: { list: ShortItem[] | nu
   const cols = useColumns(box);
   const [open, setOpen] = useState(false);
   if (list && !list.length) return null;
-  const shown = list ? list.slice(0, open ? cols * 3 : cols) : [];
+  const shown = list ? list.slice(0, open ? cols * 2 : cols) : [];
   const more = !!list && list.length > cols;
   return (
     <section>
-      <SectionHeader title={title} icon={<Clapperboard className="h-5 w-5 text-accent" />} />
+      <div className="mb-3 flex items-center gap-2.5">
+        <span className="flex h-6 w-6 items-center justify-center rounded-full bg-red-600 text-white">
+          <Clapperboard className="h-3.5 w-3.5" />
+        </span>
+        <h2 className="text-base font-semibold text-ink">{title}</h2>
+        {more && (
+          <button
+            type="button"
+            aria-label={open ? "Show fewer Shorts" : "Show more Shorts"}
+            onClick={() => setOpen((o) => !o)}
+            className="ml-auto cursor-pointer rounded-full p-1.5 text-ink3 transition-colors hover:bg-ink/[0.06] hover:text-ink"
+          >
+            <ChevronDown className={cn("h-4 w-4 transition-transform", open && "rotate-180")} />
+          </button>
+        )}
+      </div>
       {/* phones: a sideways row */}
       <div className="-mx-4 flex snap-x gap-3 overflow-x-auto px-4 pb-1 [scrollbar-width:none] sm:hidden [&::-webkit-scrollbar]:hidden">
         {list
@@ -100,19 +115,6 @@ export function ShortsShelf({ list, title = "Shorts" }: { list: ShortItem[] | nu
             ? shown.map((s, i) => <ShortTile key={s.id} s={s} list={list} index={i} className="animate-fade-in" />)
             : Array.from({ length: cols }, (_, i) => <Skeleton key={i} className="aspect-[9/16] rounded-2xl!" />)}
         </div>
-        {more && (
-          <div className="relative mt-3 flex items-center justify-center">
-            <span className="absolute inset-x-0 top-1/2 h-px bg-line" />
-            <button
-              type="button"
-              onClick={() => setOpen((o) => !o)}
-              className="relative flex items-center gap-1.5 rounded-full border border-line bg-[var(--shell-bg)] px-6 py-2 text-sm font-semibold text-ink transition hover:bg-ink/[0.06]"
-            >
-              {open ? "Show less" : "Show more"}
-              {open ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
-            </button>
-          </div>
-        )}
       </div>
     </section>
   );

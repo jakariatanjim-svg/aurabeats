@@ -11,7 +11,7 @@ import { cn } from "@/utils/cn";
 import { formatCount } from "@/utils/format";
 import { usePlayer } from "@/hooks/usePlayer";
 import { isNative } from "@/services/video/net";
-import { getVideoAspect, getVideoMeta } from "@/services/video/api";
+import { getVideoMeta } from "@/services/video/api";
 import { ShareSheet, shareNative } from "@/components/ShareSheet";
 import { ShortsSource, takeShortsStart, type ShortItem } from "@/services/yt/shorts";
 import { getPlayerExtras, getWatchExtras, watchExtrasAvailable } from "@/services/yt/watch";
@@ -491,22 +491,20 @@ function Slide({
   const Player = isNative ? NativeShort : EmbedShort;
   const progress = st.duration ? Math.min(1, st.time / st.duration) : 0;
 
-  // The picture's real shape, so there are no black bars: on computers the
-  // player takes the video's shape (wider for a wider video, like YouTube);
-  // on phones a vertical-ish video fills the screen, a wide one fits.
-  const ar = useAspect(s.id, near);
-  const frameAr = Math.min(16 / 9, Math.max(9 / 16, ar));
-  const cover = wide || ar <= 0.8;
-  const mediaStyle: React.CSSProperties = cover
-    ? { width: `max(100cqw, calc(100cqh * ${ar}))`, height: `max(100cqh, calc(100cqw / ${ar}))` }
-    : { width: `min(100cqw, calc(100cqh * ${ar}))`, height: `min(100cqh, calc(100cqw / ${ar}))` };
-  // computers: as tall as fits, leaving room on the right for the buttons and the title
-  const frameH = `min(calc(100cqh - 1rem), calc((100cqw - 26rem) / ${frameAr}))`;
+  // Shorts are always 9:16 — never infer the shape from oEmbed (which returns
+  // a 16:9 thumbnail for Shorts and made them look like normal videos).
+  // Computers: a tall 9:16 card; phones: a 9:16 frame that covers the screen.
+  const mediaStyle: React.CSSProperties = wide
+    ? { inset: 0 }
+    : {
+        width: "max(100cqw, calc(100cqh * 9 / 16))",
+        height: "max(100cqh, calc(100cqw * 16 / 9))",
+      };
 
   const frame = (
     <div
-      className={cn("group/frame relative overflow-hidden bg-black [container-type:size]", wide ? "w-full rounded-2xl" : "h-full w-full")}
-      style={wide ? { height: frameH } : undefined}
+      className={cn("group/frame relative overflow-hidden bg-black [container-type:size]", wide ? "aspect-[9/16] max-h-full rounded-2xl" : "h-full w-full")}
+      style={wide ? { height: "min(calc(100cqh - 1rem), calc((100cqw - 26rem) * 16 / 9))" } : undefined}
     >
       <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2" style={mediaStyle}>
         <img src={thumb(s)} alt="" className={cn("absolute inset-0 h-full w-full object-cover", active && st.time > 0 && "opacity-0")} />
@@ -691,19 +689,6 @@ function Who({ meta, dark }: { meta: Meta; dark?: boolean }) {
 }
 
 /** The video's width / height (vertical until known). */
-function useAspect(id: string, on: boolean) {
-  const [ar, setAr] = useState(9 / 16);
-  useEffect(() => {
-    if (!on) return;
-    let alive = true;
-    void getVideoAspect(id, 9 / 16).then((r) => alive && setAr(r));
-    return () => {
-      alive = false;
-    };
-  }, [id, on]);
-  return ar;
-}
-
 const thumb = (s: ShortItem) => s.thumbnail ?? `https://i.ytimg.com/vi/${s.id}/oar2.jpg`;
 
 function Actions({

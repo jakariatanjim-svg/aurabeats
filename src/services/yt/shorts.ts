@@ -134,7 +134,9 @@ async function channelShorts(id: string, name: string): Promise<ShortItem[]> {
 async function searchedShorts(name: string): Promise<ShortItem[]> {
   const list = await searchVideosOnly(`${name} #shorts`).catch(() => []);
   return list
-    .filter((v) => v.duration > 0 && v.duration <= 180)
+    // Keep short-form only: ordinary 2–3 minute videos that merely mention
+    // #shorts used to slip in and play like normal videos.
+    .filter((v) => v.duration > 0 && v.duration <= 60)
     .map((v) => ({ id: v.id, title: v.title, author: v.author, authorId: v.authorId, thumbnail: v.thumbnail, views: v.views !== undefined ? `${v.views}` : undefined }));
 }
 
