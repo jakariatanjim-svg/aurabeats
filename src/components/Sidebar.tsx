@@ -1,16 +1,22 @@
-import { memo, useState } from "react";
+import { memo, useEffect, useState, useSyncExternalStore } from "react";
 import {
+  Bookmark,
+  ChevronDown,
   ChevronLeft,
   Clock,
   Heart,
   Home,
   Info,
   Library,
+  ListVideo,
+  Pin,
+  PinOff,
   Plus,
   Settings,
   DownloadCloud,
   Rss,
   Smartphone,
+  UserRound,
 } from "lucide-react";
 import { AppModeSwitch, modeOf } from "@/components/video/AppModeSwitch";
 import { Avatar } from "@/components/video/VideoCards";
@@ -18,6 +24,7 @@ import { useVideoLibrary } from "@/hooks/useVideoLibrary";
 import { useYtSession } from "@/services/yt/session";
 import { useSavedSongs } from "@/hooks/useSavedSongs";
 import { Clapperboard, ThumbsUp } from "lucide-react";
+import { getPins, refreshPins, subscribePins, togglePin, type PinId } from "@/services/yt/pins";
 import { useYtSubscriptions } from "@/services/yt/library";
 import { cn } from "@/utils/cn";
 import { usePlayer } from "@/hooks/usePlayer";
@@ -39,9 +46,18 @@ const MAIN: NavItem[] = [
 const VIDEO_MAIN: NavItem[] = [
   { key: "video", label: "Home", icon: Home },
   { key: "video-shorts", label: "Shorts", icon: Clapperboard },
-  { key: "video-subs", label: "Following", icon: Rss },
-  { key: "video-library", label: "Library", icon: Library },
 ];
+
+/** YouTube's "You" group: the account's libraries, in one expandable list. */
+const VIDEO_YOU: NavItem[] = [
+  { key: "video-history", label: "History", icon: Clock },
+  { key: "video-playlists", label: "Playlists", icon: ListVideo },
+  { key: "video-later", label: "Watch later", icon: Bookmark },
+  { key: "video-liked", label: "Liked videos", icon: ThumbsUp },
+  { key: "video-subs", label: "Subscriptions", icon: Rss },
+];
+
+const pinRoute = (id: PinId): RouteKey => (id === "later" ? "video-later" : id === "liked" ? "video-liked" : id === "history" ? "video-history" : "video-playlists");
 
 const VIDEO_COLLECTION: NavItem[] = [
   { key: "settings", label: "Settings", icon: Settings },
@@ -130,6 +146,12 @@ export const Sidebar = memo(function Sidebar({
   const follows = session ? (subs.list ?? []) : localFollows;
   const [creating, setCreating] = useState(false);
   const [name, setName] = useState("");
+  const [youOpen, setYouOpen] = useState(true);
+  const [moreOpen, setMoreOpen] = useState(false);
+  const pins = useSyncExternalStore(subscribePins, getPins, getPins);
+  useEffect(() => {
+    if (video) refreshPins();
+  }, [video, session?.key]);
 
   const badgeFor = (key: RouteKey): number | undefined =>
     key === "favorites" ? favorites.length : key === "history" ? history.length : undefined;
@@ -195,26 +217,97 @@ export const Sidebar = memo(function Sidebar({
           ))}
         </div>
 
-        {!collapsed && video && follows.length > 0 && (
-          <div>
- <p className="mb-2 px-3 text-[10px] font-medium text-ink3 ">{session ? "Subscriptions" : "Channels you follow"}</p>
-            {(
+        {video && (
+          <div className="space-y-1">
+            {!collapsed && (
+              <button
+                type="button"
+                onClick={() => setYouOpen((o) => !o)}
+                className="flex w-full cursor-pointer items-center gap-3 rounded-xl px-3 py-2 text-sm font-semibold text-ink transition-colors hover:bg-ink/[0.06]"
+              >
+                <UserRound className="h-5 w-5 shrink-0" strokeWidth={1.75} />
+                <span className="flex-1 text-left">You</span>
+                <ChevronDown className={cn("h-4 w-4 text-ink3 transition-transform", !youOpen && "-rotate-90")} />
+              </button>
+            )}
+            {(collapsed || youOpen) && (
               <div className="space-y-0.5">
-                {follows.slice(0, 12).map((c) => (
-                  <button
-                    key={c.id}
-                    type="button"
-                    onClick={() => onNavigate(`channel:${c.id}`)}
-                    data-active={route === `channel:${c.id}` ? "true" : undefined}
-                    className={cn(
-                      "ab-nav-item focus-ring flex w-full items-center gap-3 rounded-xl px-2 py-1.5 text-left transition-colors duration-150 hover:bg-ink/[0.06]",
-                      route === `channel:${c.id}` && "bg-ink/[0.08]",
-                    )}
-                  >
-                    <Avatar name={c.name} src={c.avatar} channelId={c.id} className="h-7 w-7" />
-                    <span className="min-w-0 flex-1 truncate text-xs font-semibold text-ink2">{c.name}</span>
-                  </button>
+                {VIDEO_YOU.map((item) => (
+                  <NavItemButton
+                    key={item.key}
+                    item={item}
+                    active={route === item.key}
+                    collapsed={collapsed}
+                    onNavigate={onNavigate}
+                  />
                 ))}
+                {!collapsed && pins.length > 0 && (
+                  <div className="space-y-0.5 border-t border-line pt-2">
+                    <p className="flex items-center gap-1 px-3 py-1 text-[10px] font-medium text-ink3">
+                      <Pin className="h-3 w-3" /> Pinned
+                    </p>
+                    {pins.map((p) => (
+                      <div key={p.id} className="flex items-center gap-0.5 pr-1">
+                        <button
+                          type="button"
+                          onClick={() => onNavigate(pinRoute(p.id))}
+                          data-active={route === pinRoute(p.id) ? "true" : undefined}
+                          className={cn(
+                            "ab-nav-item focus-ring flex min-w-0 flex-1 items-center gap-2 rounded-xl px-2 py-1.5 text-left transition-colors duration-150 hover:bg-ink/[0.06]",
+                            route === pinRoute(p.id) && "bg-ink/[0.08]",
+                          )}
+                        >
+                          <Pin className="h-3.5 w-3.5 shrink-0 text-ink3" />
+                          <span className="min-w-0 flex-1 truncate text-xs font-semibold text-ink2">{p.title}</span>
+                        </button>
+                        <button
+                          type="button"
+                          aria-label={`Unpin ${p.title}`}
+                          onClick={() => togglePin(p.id, p.title)}
+                          className="cursor-pointer rounded-full p-1 text-ink3 hover:text-ink"
+                        >
+                          <PinOff className="h-3 w-3" />
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                )}
+                {!collapsed && follows.length > 0 && (
+                  <div className="space-y-0.5 border-t border-line pt-2">
+                    <p className="px-3 py-1 text-[10px] font-medium text-ink3">{session ? "Subscriptions" : "Channels you follow"}</p>
+                    {follows.slice(0, 12).map((c) => (
+                      <button
+                        key={c.id}
+                        type="button"
+                        onClick={() => onNavigate(`channel:${c.id}`)}
+                        data-active={route === `channel:${c.id}` ? "true" : undefined}
+                        className={cn(
+                          "ab-nav-item focus-ring flex w-full items-center gap-3 rounded-xl px-2 py-1.5 text-left transition-colors duration-150 hover:bg-ink/[0.06]",
+                          route === `channel:${c.id}` && "bg-ink/[0.08]",
+                        )}
+                      >
+                        <Avatar name={c.name} src={c.avatar} channelId={c.id} className="h-7 w-7" />
+                        <span className="min-w-0 flex-1 truncate text-xs font-semibold text-ink2">{c.name}</span>
+                      </button>
+                    ))}
+                  </div>
+                )}
+                {!collapsed && (
+                  <div className="border-t border-line pt-2">
+                    <button
+                      type="button"
+                      onClick={() => setMoreOpen((o) => !o)}
+                      className="flex w-full cursor-pointer items-center gap-3 rounded-xl px-3 py-1.5 text-xs font-semibold text-ink2 hover:bg-ink/[0.06]"
+                    >
+                      <span className="flex-1 text-left">More</span>
+                      <ChevronDown className={cn("h-3.5 w-3.5 transition-transform", !moreOpen && "-rotate-90")} />
+                    </button>
+                    {(moreOpen || route === "settings" || route === "about") &&
+                      VIDEO_COLLECTION.map((item) => (
+                        <NavItemButton key={item.key} item={item} active={route === item.key} collapsed={false} onNavigate={onNavigate} />
+                      ))}
+                  </div>
+                )}
               </div>
             )}
           </div>
