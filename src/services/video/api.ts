@@ -388,8 +388,10 @@ const NS = {
 export async function channelRss(channelId: string): Promise<{ name: string; videos: VideoItem[] }> {
   return cached(`rss:${channelId}`, 15 * 60 * 1000, async () => {
     const url = `https://www.youtube.com/feeds/videos.xml?channel_id=${encodeURIComponent(channelId)}`;
-    // youtube.com sends no CORS headers: native HTTP in the app, proxy on web.
-    const xml = await http<string>(url, { timeout: 9000 }, "text", isNative ? "never" : "only");
+    // youtube.com sends no CORS headers and no keyless proxy works on web:
+    // native HTTP in the app only, fail fast on the website.
+    if (!isNative) throw new Error("YouTube RSS is native-only");
+    const xml = await http<string>(url, { timeout: 9000 }, "text");
     const doc = new DOMParser().parseFromString(xml, "text/xml");
     const feedTitle = doc.getElementsByTagNameNS(NS.atom, "title")[0]?.textContent || "";
     const videos: VideoItem[] = [];

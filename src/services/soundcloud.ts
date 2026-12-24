@@ -15,21 +15,22 @@ const CLIENT_IDS = [
   "eK5Gg2OQNF7xFV8aBdTtjqpGMF6JMhh",
 ];
 
-const CORS = [
-  (u: string) => `https://corsproxy.io/?${encodeURIComponent(u)}`,
-  (u: string) => `https://api.allorigins.win/raw?url=${encodeURIComponent(u)}`,
-];
-
+// Keyless public CORS proxies are dead in 2026 (corsproxy.io 401, allorigins
+// hangs). SoundCloud's api-v2 answers directly with CORS / via CapacitorHttp;
+// try the client IDs in order with a short timeout instead of a dead proxy.
 async function fetchViaProxy<T>(url: string): Promise<T> {
-  for (const proxy of CORS) {
-    try {
-      const res = await fetch(proxy(url), {
-        headers: { Accept: "application/json" },
-      });
-      if (res.ok) return res.json() as Promise<T>;
-    } catch { /* next proxy */ }
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), 6000);
+  try {
+    const res = await fetch(url, {
+      headers: { Accept: "application/json" },
+      signal: ctrl.signal,
+    });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    return res.json() as Promise<T>;
+  } finally {
+    clearTimeout(timer);
   }
-  throw new Error("All proxies failed");
 }
 
 interface SCTrack {
@@ -63,29 +64,28 @@ function toTrack(t: SCTrack): Track {
 }
 
 export async function searchTracks(query: string, limit = 15, offset = 0): Promise<Track[]> {
-  for (const cid of CLIENT_IDS) {
-    try {
-      const url = `${SC_SEARCH}?q=${encodeURIComponent(query)}&limit=${limit}&offset=${offset}&client_id=${cid}`;
-      const data = await fetchViaProxy<{ collection: SCTrack[] }>(url);
-      const tracks = (data.collection ?? []).map(toTrack);
-      if (tracks.length > 0) return tracks;
-    } catch { /* try next client_id */ }
-  }
-  return [];
+  // Race the client IDs instead of waiting out a dead one for 6 s each.
+  const attempts = CLIENT_IDS.map(async (cid) => {
+    const url = `${SC_SEARCH}?q=${encodeURIComponent(query)}&limit=${limit}&offset=${offset}&client_id=${cid}`;
+    const data = await fetchViaProxy<{ collection: SCTrack[] }>(url);
+    const tracks = (data.collection ?? []).map(toTrack);
+    if (!tracks.length) throw new Error("empty");
+    return tracks;
+  });
+  return Promise.any(attempts).catch(() => []);
 }
 
 export async function resolveStreamUrls(scId: string): Promise<{ urls: string[] }> {
-  for (const cid of CLIENT_IDS) {
-    try {
-      const url = `https://api-v2.soundcloud.com/tracks/${scId}?client_id=${cid}`;
-      const data = await fetchViaProxy<SCTrack>(url);
-      const transcodings = data.media?.transcodings ?? [];
-      const progressive = transcodings.find((t) => t.format?.protocol === "progressive") ?? transcodings[0];
-      if (!progressive) continue;
-
-      const streamData = await fetchViaProxy<{ url: string }>(`${progressive.url}?client_id=${cid}`);
-      if (streamData.url) return { urls: [streamData.url] };
-    } catch { /* next cid */ }
-  }
-  throw new Error("SoundCloud stream resolve failed");
+  const attempts = CLIENT_IDS.map(async (cid) => {
+    const data = await fetchViaProxy<SCTrack>(`https://api-v2.soundcloud.com/tracks/${scId}?client_id=${cid}`);
+    const transcodings = data.media?.transcodings ?? [];
+    const progressive = transcodings.find((t) => t.format?.protocol === "progressive") ?? transcodings[0];
+    if (!progressive) throw new Error("no transcoding");
+    const streamData = await fetchViaProxy<{ url: string }>(`${progressive.url}?client_id=${cid}`);
+    if (!streamData.url) throw new Error("no stream url");
+    return { urls: [streamData.url] };
+  });
+  return Promise.any(attempts).catch(() => {
+    throw new Error("SoundCloud stream resolve failed");
+  });
 }
