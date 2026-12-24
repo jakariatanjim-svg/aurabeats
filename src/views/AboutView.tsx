@@ -10,7 +10,7 @@ const SOURCES = [
     color: "text-red-500",
     bg: "bg-red-500/10",
     description: isNative
-      ? "Every YouTube video, channel and live stream. The app plays them ad-free, straight from YouTube, up to 4K, and can download them."
+      ? "Every YouTube video, channel and live stream. The app plays them ad-free, straight from YouTube, in all available qualities, and can download them."
       : "Every YouTube video, channel and live stream, in YouTube's official player with our own controls, miniplayer and theater mode.",
     type: "Video",
   },

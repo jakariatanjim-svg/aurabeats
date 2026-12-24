@@ -8,7 +8,7 @@ import { storage } from "@/utils/storage";
 import { getVideo } from "@/services/video/api";
 import { audioFor, type StreamSet } from "@/services/video/types";
 import { attachHls } from "./hls";
-import { canPlay } from "./streams";
+
 import type { ChunkTrack } from "./chunked";
 import { chunkedOk, useChunkedSrc } from "./useChunked";
 import { loadYT, qualityLabel, YT_ERRORS, YTState, type YTPlayer } from "./yt";
@@ -54,8 +54,8 @@ const RATES = [0.25, 0.5, 0.75, 1, 1.25, 1.5, 1.75, 2];
 /* --------------------------------- website -------------------------------- */
 
 // A vertical video's width at each YouTube quality (1080p = 1080 × 1920).
-const SHORT_WIDTH: Record<string, number> = { tiny: 144, small: 240, medium: 360, large: 480, hd720: 720, hd1080: 1080, hd1440: 1440, hd2160: 2160 };
-const Q_ORDER = ["hd2160", "hd1440", "hd1080", "hd720", "large", "medium", "small", "tiny"];
+const SHORT_WIDTH: Record<string, number> = { tiny: 144, small: 240, medium: 360, large: 480, hd720: 720, hd1080: 1080, hd1440: 1440, hd2160: 2160, hd2880: 2880, highres: 4320 };
+const Q_ORDER = ["highres", "hd2880", "hd2160", "hd1440", "hd1080", "hd720", "large", "medium", "small", "tiny"];
 
 export function EmbedShort({ id, muted, volume = 1, onState, ref }: ShortPlayerProps) {
   const box = useRef<HTMLDivElement>(null);
@@ -283,14 +283,16 @@ type Level = { height: number; pick: Exclude<Pick, null> };
 
 /** Playable heights, best first: picture + sound files, else single files; HLS last. */
 function levelsOf(s: StreamSet): Level[] {
-  const audio = audioFor(s.audio).filter((a) => canPlay(a.mime)).sort((a, b) => (b.bitrate ?? 0) - (a.bitrate ?? 0))[0];
+  // Include every codec/height the video offers; canPlayType() rejects 5K/8K
+  // AV1/VP9 on some Android WebViews even when playback works.
+  const audio = audioFor(s.audio).sort((a, b) => (b.bitrate ?? 0) - (a.bitrate ?? 0))[0];
   // the level is the label's number ("1080p"), which is right for upright videos too
   const lv = (x: { label: string; height: number }) => parseInt(x.label, 10) || x.height;
   const byH = new Map<number, Level & { avc: boolean }>();
   if (audio) {
     for (const v of s.video) {
       const h = lv(v);
-      if (!h || !canPlay(v.mime)) continue;
+      if (!h) continue;
       const avc = /avc1/.test(v.mime);
       const cur = byH.get(h);
       // H.264 first (hardware decoding on every phone)
@@ -299,7 +301,7 @@ function levelsOf(s: StreamSet): Level[] {
   }
   for (const m of s.muxed) {
     const h = lv(m);
-    if (h && canPlay(m.mime) && !byH.has(h)) byH.set(h, { height: h, avc: true, pick: { src: m.url } });
+    if (h && !byH.has(h)) byH.set(h, { height: h, avc: true, pick: { src: m.url } });
   }
   const out: Level[] = [...byH.values()].sort((a, b) => b.height - a.height);
   if (!out.length && s.hls) out.push({ height: 0, pick: { hls: s.hls } });

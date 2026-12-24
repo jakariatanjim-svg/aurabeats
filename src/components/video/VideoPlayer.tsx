@@ -1,7 +1,7 @@
 /**
  * Ad-free video player.
  *
- *  - "dual":   separate video + audio files (how YouTube serves 480p…4K).
+ *  - "dual":   separate video + audio files (how YouTube serves 480p…8K).
  *              A muted <video> follows an <audio> master clock; drift is
  *              corrected with tiny playback-rate nudges, big drift with a seek.
  *              Website: both files instead go piece by piece into ONE <video>
@@ -128,11 +128,13 @@ export function VideoPlayer({ details, startAt = 0, musicPlaying, onPlayStart, o
   const inPip = usePipActive();
   const pipOk = usePipSupported();
   const [auto, setAuto] = useState(settings.quality === "auto");
-  const [qIndex, setQIndex] = useState(() =>
-    plan && plan.qualities.length
-      ? pickQuality(plan.qualities, settings.quality === "auto" ? autoHeight(null) : Math.min(settings.quality, dataCap()))
-      : 0,
-  );
+  const [qIndex, setQIndex] = useState(() => {
+    if (!plan?.qualities.length) return 0;
+    if (settings.quality === "auto") return pickQuality(plan.qualities, autoHeight(null));
+    // "all" has no ceiling — start at the video's highest available quality.
+    const cap = settings.quality === "all" ? Infinity : settings.quality;
+    return pickQuality(plan.qualities, Math.min(cap, dataCap()));
+  });
   const [playing, setPlaying] = useState(false);
   const [buffering, setBuffering] = useState(true);
   const [time, setTime] = useState(startAt);
@@ -1639,7 +1641,7 @@ export function VideoPlayer({ details, startAt = 0, musicPlaying, onPlayStart, o
             <Settings2 className="h-5 w-5" />
             {quality && quality.height >= 720 && (
               <span className="absolute top-0 -right-0.5 rounded bg-accent px-1 text-[9px] leading-[13px] font-semibold text-white">
-                {quality.height >= 2160 ? "4K" : "HD"}
+                {quality.height >= 4320 ? "8K" : quality.height >= 2880 ? "5K" : quality.height >= 2160 ? "4K" : "HD"}
               </span>
             )}
           </CtlBtn>
@@ -1672,7 +1674,7 @@ export function VideoPlayer({ details, startAt = 0, musicPlaying, onPlayStart, o
               {plan.qualities.map((q, i) => (
                 <MenuItem key={q.height} active={!auto && i === qIndex} onClick={() => changeQuality(i)}>
                   {q.label}
-                  {q.height >= 2160 ? <Badge>4K</Badge> : q.height >= 1440 ? <Badge>QHD</Badge> : q.height >= 720 ? <Badge>HD</Badge> : null}
+                  {q.height >= 4320 ? <Badge>8K</Badge> : q.height >= 2880 ? <Badge>5K</Badge> : q.height >= 2160 ? <Badge>4K</Badge> : q.height >= 1440 ? <Badge>QHD</Badge> : q.height >= 720 ? <Badge>HD</Badge> : null}
                 </MenuItem>
               ))}
             </>

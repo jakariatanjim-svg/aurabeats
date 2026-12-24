@@ -1,6 +1,6 @@
 /**
  * Website "real player": when the AuraBeats extension (1.2+) is connected,
- * the shared player plays the video's own files (any quality, up to 4x, no
+ * the shared player plays the video's own files (all qualities, no
  * ads, also videos whose owner blocked embedding) instead of YouTube's
  * embedded player. Same places as the embedded one: over the watch page's
  * slot, or small in a corner while browsing. Anything it can't play falls
