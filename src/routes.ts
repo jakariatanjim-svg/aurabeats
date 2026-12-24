@@ -16,6 +16,10 @@ export type RouteKey =
   | "video-search"
   | "video-subs"
   | "video-library"
+  | "video-history"
+  | "video-later"
+  | "video-liked"
+  | "video-playlists"
   | "video-shorts"
   | `watch:${string}`
   | `channel:${string}`;
@@ -77,7 +81,7 @@ export function pathToRoute(pathname: string): RouteKey {
   if (clean === "/video") return "video";
   if (clean.startsWith("/video/")) {
     const sub = clean.slice("/video/".length);
-    return (["search", "subs", "library", "shorts"].includes(sub) ? `video-${sub}` : "video") as RouteKey;
+    return (["search", "subs", "library", "history", "later", "liked", "playlists", "shorts"].includes(sub) ? `video-${sub}` : "video") as RouteKey;
   }
   const key = clean.slice(1);
   const valid: RouteKey[] = ["home", "search", "library", "favorites", "history", "settings", "about", "privacy", "downloads", "device"];
@@ -96,6 +100,10 @@ export function routeLabel(route: RouteKey): string {
     case "video-subs":
       return "Following";
     case "video-library":
+    case "video-history":
+    case "video-later":
+    case "video-liked":
+    case "video-playlists":
       return "Video library";
     case "video-shorts":
       return "Shorts";

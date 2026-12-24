@@ -409,7 +409,14 @@ function Shell() {
                 {shownRoute === "video" && <VideoHomeView onNavigate={navigate} />}
                 {shownRoute === "video-search" && <VideoSearchView />}
                 {shownRoute === "video-subs" && <VideoSubsView onNavigate={navigate} />}
-                {shownRoute === "video-library" && <VideoLibraryView />}
+                {shownRoute === "video-library" && <VideoLibraryView onNavigate={navigate} />}
+                {(shownRoute === "video-history" || shownRoute === "video-later" || shownRoute === "video-liked" || shownRoute === "video-playlists") && (
+                  <VideoLibraryView
+                    key={shownRoute}
+                    initialTab={shownRoute.slice("video-".length) as "history" | "later" | "liked" | "playlists"}
+                    onNavigate={navigate}
+                  />
+                )}
                 {shownRoute === "video-shorts" && <ShortsView />}
                 {!isNative && shownRoute.startsWith("watch:") && <WatchView key={route} id={shownRoute.slice("watch:".length)} onNavigate={navigate} />}
                 {shownRoute.startsWith("channel:") && <ChannelView id={shownRoute.slice("channel:".length)} />}
