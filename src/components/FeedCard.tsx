@@ -55,7 +55,7 @@ export function FeedCard({ track, context, priority = false }: { track: Track; c
       className="group focus-ring min-w-0 cursor-pointer select-none rounded-2xl"
     >
       {/* thumbnail */}
-      <div className="relative aspect-video overflow-hidden rounded-2xl bg-elev2 shadow-[0_10px_30px_-18px_rgb(0_0_0/0.55)]">
+      <div className="relative aspect-video overflow-hidden rounded-xl bg-elev2">
         {img ? (
           wide ? (
             <img
@@ -65,24 +65,20 @@ export function FeedCard({ track, context, priority = false }: { track: Track; c
               fetchPriority={priority ? "high" : "auto"}
               decoding="async"
               onError={() => setImgStage((s) => s + 1)}
-              className="absolute inset-0 h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.04]"
+              className="absolute inset-0 h-full w-full object-cover"
             />
           ) : (
-            <>
-              {/* square cover art: blurred fill + the cover itself, YT Music style */}
-              <img src={img} alt="" aria-hidden="true" loading="lazy" decoding="async" className="absolute inset-0 h-full w-full scale-125 object-cover opacity-70 blur-2xl" />
-              <img
-                src={img}
-                alt=""
-                loading="lazy"
-                decoding="async"
-                onError={() => setImgStage((s) => s + 1)}
-                className="absolute inset-y-[8%] left-1/2 aspect-square h-[84%] -translate-x-1/2 rounded-xl object-cover shadow-xl transition-transform duration-500 group-hover:scale-[1.04]"
-              />
-            </>
+            <img
+              src={img}
+              alt=""
+              loading="lazy"
+              decoding="async"
+              onError={() => setImgStage((s) => s + 1)}
+              className="absolute inset-y-[8%] left-1/2 aspect-square h-[84%] -translate-x-1/2 rounded-lg object-cover"
+            />
           )
         ) : (
-          <div className="absolute inset-0 flex items-center justify-center text-3xl font-black text-white/90" style={{ backgroundImage: gradientFrom(track.title) }}>
+          <div className="absolute inset-0 flex items-center justify-center text-3xl font-semibold text-white/90" style={{ backgroundImage: gradientFrom(track.title) }}>
             {initials(track.title)}
           </div>
         )}
@@ -93,12 +89,12 @@ export function FeedCard({ track, context, priority = false }: { track: Track; c
           isCurrent ? "bg-black/35" : "group-hover:bg-black/20",
         )}>
           {isCurrent ? (
-            <span className="flex items-center gap-2 rounded-full bg-black/60 px-3 py-1.5 text-xs font-bold text-white backdrop-blur-md">
-              <Equalizer active={isPlaying} className="text-accent2" />
+            <span className="flex items-center gap-2 rounded-full bg-black/75 px-3 py-1.5 text-xs font-medium text-white">
+              <Equalizer active={isPlaying} className="text-accent" />
               {isPlaying ? "Now playing" : "Paused"}
             </span>
           ) : (
-            <span className="flex h-12 w-12 scale-90 items-center justify-center rounded-full bg-white/95 text-black opacity-0 shadow-xl transition-all duration-200 group-hover:scale-100 group-hover:opacity-100">
+            <span className="flex h-12 w-12 items-center justify-center rounded-full bg-white/95 text-black opacity-0 transition-opacity duration-150 group-hover:opacity-100">
               <Play className="h-5 w-5 translate-x-[1px] fill-current" />
             </span>
           )}
@@ -202,7 +198,7 @@ export function FeedRow({ track, context }: { track: Track; context?: Track[] })
             className="absolute inset-0 h-full w-full object-cover"
           />
         ) : (
-          <div className="absolute inset-0 flex items-center justify-center text-sm font-black text-white/90" style={{ backgroundImage: gradientFrom(track.title) }}>
+          <div className="absolute inset-0 flex items-center justify-center text-sm font-semibold text-white/90" style={{ backgroundImage: gradientFrom(track.title) }}>
             {initials(track.title)}
           </div>
         )}
@@ -261,7 +257,7 @@ export function SquareCard({ track, context }: { track: Track; context?: Track[]
         {img ? (
           <img src={img} alt="" loading="lazy" decoding="async" onError={() => setImgStage((s) => s + 1)} className="h-full w-full object-cover" />
         ) : (
-          <span className="flex h-full w-full items-center justify-center text-lg font-black text-white/90" style={{ backgroundImage: gradientFrom(track.title) }}>
+          <span className="flex h-full w-full items-center justify-center text-lg font-semibold text-white/90" style={{ backgroundImage: gradientFrom(track.title) }}>
             {initials(track.title)}
           </span>
         )}

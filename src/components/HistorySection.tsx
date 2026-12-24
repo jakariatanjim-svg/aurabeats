@@ -68,7 +68,7 @@ export function HistorySection() {
                 setAll(false);
               }}
               className={cn(
-                "focus-ring inline-flex items-center gap-1.5 rounded-full px-3.5 py-2 text-xs font-bold transition active:scale-95",
+                "focus-ring inline-flex items-center gap-1.5 rounded-full px-3.5 py-2 text-xs font-bold transition active:opacity-80",
                 tab === key ? "bg-accent text-white" : "border border-line bg-ink/[0.03] text-ink3 hover:text-ink",
               )}
             >

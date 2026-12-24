@@ -64,7 +64,7 @@ export function ChannelView({ id }: { id: string }) {
         <div className="min-w-0 flex-1">
           {page ? (
             <>
-              <h1 className="truncate text-2xl font-black tracking-tight text-ink">{page.name}</h1>
+              <h1 className="truncate text-2xl font-semibold tracking-tight text-ink">{page.name}</h1>
               {page.subscribers && <p className="text-sm text-ink3">{page.subscribers}</p>}
             </>
           ) : (

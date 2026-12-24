@@ -65,7 +65,7 @@ export function TopProgress() {
     <div className="pointer-events-none fixed inset-x-0 top-0 z-[100] h-[3px]" aria-hidden>
       <div
         key={key}
-        className="h-full origin-left bg-accent shadow-[0_0_8px_var(--color-accent,currentColor)]"
+        className="h-full origin-left bg-accent"
         style={{
           animation: p === "run" ? "ab-progress 1.6s cubic-bezier(.1,.7,.2,1) forwards" : undefined,
           transform: p === "done" ? "scaleX(1)" : undefined,

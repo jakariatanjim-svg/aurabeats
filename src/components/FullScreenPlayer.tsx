@@ -329,7 +329,7 @@ export function FullScreenPlayer() {
           </IconButton>
 
           <div className="min-w-0 flex-1 text-center">
-            <p className="text-[10px] font-bold tracking-[0.2em] text-ink3 uppercase">Now playing</p>
+ <p className="text-[10px] font-medium text-ink3 ">Now playing</p>
             <p className="truncate text-xs font-semibold text-ink2">{current.album || current.artist}</p>
           </div>
 
@@ -341,8 +341,8 @@ export function FullScreenPlayer() {
                 aria-pressed={romanized}
                 data-tip={romanized ? "Show original script" : "Show in Roman letters"}
                 className={cn(
-                  "flex h-10 min-w-10 items-center justify-center rounded-full px-3 text-[14px] font-black tracking-tight transition-all",
-                  romanized ? "bg-accent text-white shadow-[0_0_14px_-2px_var(--glow)]" : chip,
+                  "flex h-10 min-w-10 items-center justify-center rounded-full px-3 text-[14px] font-semibold tracking-tight transition-colors",
+                  romanized ? "bg-accent text-white " : chip,
                 )}
               >
                 Aa
@@ -379,13 +379,13 @@ export function FullScreenPlayer() {
 
             {showTimerMenu && (
               <div className="blur-panel surface-raised absolute top-full right-0 z-[100] mt-2 w-56 p-3 shadow-2xl animate-scale-in">
-                <p className="px-1 pb-2 text-[10px] font-bold tracking-wider text-ink3 uppercase">Sleep timer</p>
+ <p className="px-1 pb-2 text-[10px] font-medium r text-ink3 ">Sleep timer</p>
 
                 {settings.sleepTimer ? (
                   <div className="space-y-2">
                     <div className="rounded-xl bg-ink/[0.06] px-3 py-2 text-center">
                       <p className="text-[10px] text-ink3">Time remaining</p>
-                      <p className="text-lg font-black text-accent tabular-nums">
+                      <p className="text-lg font-semibold text-accent tabular-nums">
                         {Math.max(0, Math.ceil((settings.sleepTimer - Date.now()) / 60000))} min
                       </p>
                     </div>
@@ -467,7 +467,7 @@ export function FullScreenPlayer() {
                   </div>
                 </div>
                 <div key={`t-${current.id}`} className="ab-text-in w-full max-w-xl px-2 text-center">
-                  <h2 className="truncate text-2xl font-black tracking-tight text-ink sm:text-3xl">{current.title}</h2>
+                  <h2 className="truncate text-2xl font-semibold tracking-tight text-ink sm:text-3xl">{current.title}</h2>
                   <p className="mt-1 truncate text-sm text-ink2 sm:text-[1rem]">{current.artist}{current.genre ? ` • ${current.genre}` : ""}</p>
                   {current.source !== "local" && !current.isLive && (
                     <OpenIn kind="song" id={videoIdOfTrack(current)} query={`${current.title} ${current.artist}`} className="mt-2 justify-center" />
@@ -488,8 +488,8 @@ export function FullScreenPlayer() {
             </div>
             {/* phones: which page is showing (lyrics sits to the right) */}
             <div className="mt-2 flex items-center justify-center gap-1.5 md:hidden" aria-hidden>
-              <span className={cn("h-1.5 rounded-full transition-all duration-300", showLyrics ? "w-1.5 bg-ink/25" : "w-4 bg-ink/70")} />
-              <span className={cn("h-1.5 rounded-full transition-all duration-300", showLyrics ? "w-4 bg-ink/70" : "w-1.5 bg-ink/25")} />
+              <span className={cn("h-1.5 rounded-full transition-colors duration-300", showLyrics ? "w-1.5 bg-ink/25" : "w-4 bg-ink/70")} />
+              <span className={cn("h-1.5 rounded-full transition-colors duration-300", showLyrics ? "w-4 bg-ink/70" : "w-1.5 bg-ink/25")} />
             </div>
 
             {/* Controls — ALWAYS visible, on a raised glass card */}
@@ -514,8 +514,8 @@ export function FullScreenPlayer() {
                   onClick={toggle}
                   aria-label={isPlaying ? "Pause" : "Play"}
                   className={cn(
-                    "focus-ring flex h-16 w-16 items-center justify-center rounded-full ab-primary shadow-xl transition-all duration-200 hover:scale-105 active:scale-95",
-                    isPlaying && "bg-accent text-white shadow-[0_0_40px_-6px_var(--glow)]",
+                    "focus-ring flex h-16 w-16 items-center justify-center rounded-full ab-primary shadow-xl transition-colors duration-200  active:opacity-80",
+                    isPlaying && "bg-accent text-white ",
                   )}
                 >
                   {isBuffering ? <Loader2 className="h-7 w-7 animate-spin" /> : <span key={isPlaying ? "pause" : "play"} className="ab-icon-swap flex">{isPlaying ? <Pause className="h-7 w-7 fill-current" /> : <Play className="h-7 w-7 translate-x-[2px] fill-current" />}</span>}
@@ -549,7 +549,7 @@ export function FullScreenPlayer() {
           {/* right: up next */}
           {settings.queueEnabled && (
             <div className="blur-panel surface-raised glass-inset mb-4 w-full shrink-0 self-start p-3 max-md:hidden lg:mt-3 lg:w-[23rem]">
-              <p className="mb-2 px-1 text-[10px] font-bold tracking-[0.18em] text-ink3 uppercase">
+ <p className="mb-2 px-1 text-[10px] font-medium text-ink3 ">
                 Up next · {Math.max(0, queue.length - index - 1)} queued
               </p>
               <div className="scroll-area max-h-[38vh] space-y-0.5 overflow-y-auto pr-1 lg:max-h-[calc(100vh-14rem)]">
@@ -608,7 +608,7 @@ export function QueuePanel() {
   useBackHandler(queueOpen, () => setQueueOpen(false));
   return (
     <>
-      {queueOpen && <div className="fixed inset-0 z-[60] bg-black/50 backdrop-blur-sm animate-fade-in" onClick={() => setQueueOpen(false)} />}
+      {queueOpen && <div className="fixed inset-0 z-[60] bg-black/50  animate-fade-in" onClick={() => setQueueOpen(false)} />}
       <aside
         className={cn(
           "blur-panel surface-raised fixed top-0 right-0 z-[61] flex h-full w-[min(92vw,22rem)] flex-col rounded-none! border-y-0! border-r-0! pt-[var(--sa-top)] pr-[var(--sa-right)] pb-[var(--sa-bottom)] shadow-2xl transition-transform duration-300",
@@ -644,7 +644,7 @@ export function QueuePanel() {
           )}
           {queue[index] && (
             <>
-              <p className="px-2 pt-1 pb-1 text-[10px] font-bold tracking-[0.16em] text-accent uppercase">Playing now</p>
+ <p className="px-2 pt-1 pb-1 text-[10px] font-medium text-accent ">Playing now</p>
               <div className="mb-2 rounded-xl bg-accent/10 p-1.5">
                 <TrackRow track={queue[index]} context={queue} showArtwork />
               </div>
@@ -652,7 +652,7 @@ export function QueuePanel() {
           )}
           {queue.length > index + 1 && (
             <>
-              <p className="px-2 pt-2 pb-1 text-[10px] font-bold tracking-[0.16em] text-ink3 uppercase">Next up</p>
+ <p className="px-2 pt-2 pb-1 text-[10px] font-medium text-ink3 ">Next up</p>
               <div className="space-y-0.5">
                 {queue.slice(index + 1).map((t, i) => (
                   <div key={`${t.id}-${i}`} className="group/row">
@@ -822,7 +822,7 @@ function UpNextDrawer() {
         onTouchEnd={() => (handleY.current = null)}
         aria-label="Up next"
         aria-expanded={open}
-        className="blur-panel surface-raised glass-inset mx-4 flex w-[calc(100%-2rem)] items-center justify-center gap-1.5 rounded-b-none! rounded-t-[1.75rem]! border-b-0! pt-2.5 pb-3 text-[11px] font-bold tracking-[0.2em] text-ink2 uppercase transition active:scale-[0.98]"
+ className="blur-panel surface-raised glass-inset mx-4 flex w-[calc(100%-2rem)] items-center justify-center gap-1.5 rounded-b-none! rounded-t-[1.75rem]! border-b-0! pt-2.5 pb-3 text-[11px] font-medium text-ink2 transition active:scale-[0.98]"
       >
         <ChevronUp className="h-4 w-4" />
         Up next
@@ -847,7 +847,7 @@ function UpNextDrawer() {
         <div className="shrink-0 px-4 pt-2.5 pb-1">
           <div className="mx-auto h-1.5 w-10 rounded-full bg-ink/25" />
           <div className="mt-2 flex items-center justify-between">
-            <p className="px-1 text-[11px] font-bold tracking-[0.2em] text-ink2 uppercase">Up next</p>
+ <p className="px-1 text-[11px] font-medium text-ink2 ">Up next</p>
             <div className="flex items-center gap-1">
               <button
                 type="button"
@@ -872,7 +872,7 @@ function UpNextDrawer() {
             <>
               {upcoming.length > 0 && (
                 <>
-                  <p className="px-2 pt-1 pb-1.5 text-[10px] font-bold tracking-[0.18em] text-ink3 uppercase">Queue</p>
+ <p className="px-2 pt-1 pb-1.5 text-[10px] font-medium text-ink3 ">Queue</p>
                   <div className="ab-stagger">
                     {upcoming.map((t, i) => (
                       <UpNextRow key={`${t.id}-${i}`} track={t} onPlay={() => jumpTo(index + 1 + i)} />
@@ -880,7 +880,7 @@ function UpNextDrawer() {
                   </div>
                 </>
               )}
-              <p className="px-2 pt-3 pb-1.5 text-[10px] font-bold tracking-[0.18em] text-ink3 uppercase">Suggested</p>
+ <p className="px-2 pt-3 pb-1.5 text-[10px] font-medium text-ink3 ">Suggested</p>
               {songs === null ? (
                 <div className="flex justify-center py-8">
                   <Loader2 className="h-5 w-5 animate-spin text-ink3" />

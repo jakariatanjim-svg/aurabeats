@@ -49,7 +49,7 @@ function LinkBtn({ href, children }: { href: string; children: React.ReactNode }
 function Option({ title, mine, label = "Your browser", children }: { title: string; mine: boolean; label?: string; children: React.ReactNode }) {
   return (
     <div className={cn("rounded-xl border p-3", mine ? "border-accent/60 bg-accent/[0.06]" : "border-line")}>
-      <p className="mb-1.5 flex items-center gap-2 text-[12px] font-black text-ink">
+      <p className="mb-1.5 flex items-center gap-2 text-[12px] font-semibold text-ink">
         {title}
         {mine && <span className="rounded-full bg-accent px-2 py-0.5 text-[10px] font-bold text-white">{label}</span>}
       </p>
@@ -155,14 +155,14 @@ export function AdBadge() {
 }
 
 type Tone = "ok" | "warn" | "bad" | "wait";
-const DOT: Record<Tone, string> = { ok: "bg-emerald-500", warn: "bg-amber-400", bad: "bg-red-500", wait: "bg-ink3 animate-pulse" };
+const DOT: Record<Tone, string> = { ok: "bg-emerald-500", warn: "bg-amber-400", bad: "bg-red-500", wait: "bg-ink3 " };
 
 function Light({ tone, group, name, value, action }: { tone: Tone; group: string; name: string; value: string; action?: ReactNode }) {
   return (
     <div className="flex items-center gap-3 px-3.5 py-2.5">
       <span className={cn("h-2.5 w-2.5 shrink-0 rounded-full", DOT[tone], tone === "ok" && "shadow-[0_0_0_3px_rgb(16_185_129/0.18)]")} />
       <div className="min-w-0 flex-1 leading-tight">
-        <p className="text-[10px] font-bold tracking-wide text-ink3 uppercase">{group}</p>
+ <p className="text-[10px] font-medium text-ink3 ">{group}</p>
         <p className="truncate text-[13px] font-semibold text-ink">
           {name} <span className="font-normal text-ink3">· {value}</span>
         </p>

@@ -94,7 +94,7 @@ const NavItemButton = memo(function NavItemButton({
       )}
     >
       {active && !collapsed && <span className="ab-nav-mark absolute top-1/2 left-1 h-5 w-1 -translate-y-1/2 rounded-full bg-accent" />}
-      <Icon className={cn("h-5 w-5 shrink-0", active && "drop-shadow-[0_0_8px_var(--glow)]")} />
+      <Icon className="h-5 w-5 shrink-0" strokeWidth={1.75} />
       {!collapsed && (
         <>
           <span className="flex-1 truncate text-left">{item.label}</span>
@@ -148,8 +148,8 @@ export const Sidebar = memo(function Sidebar({
             <div className="absolute inset-0 rounded-2xl ring-1 ring-white/20" />
           </div>
           <div className="min-w-0">
-            <p className="truncate text-base leading-tight font-black tracking-tight text-ink drop-shadow-sm">AuraBeats</p>
-            <p className="truncate text-[10px] font-bold tracking-widest text-ink3 uppercase opacity-80">Music &amp; Video</p>
+            <p className="truncate text-base leading-tight font-semibold tracking-tight text-ink drop-shadow-sm">AuraBeats</p>
+ <p className="truncate text-[10px] font-medium st text-ink3 opacity-80">Music &amp; Video</p>
           </div>
         </div>
 
@@ -160,7 +160,7 @@ export const Sidebar = memo(function Sidebar({
             onClick={onToggleCollapse}
             aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
             className={cn(
-              "border border-line/50 transition-all hover:border-accent/50",
+              "border border-line/50 transition-colors hover:border-accent/50",
               collapsed && "h-10 w-10 rounded-2xl bg-gradient-to-br from-blue-500 to-cyan-400 text-white shadow-[0_8px_20px_-6px_#3b82f6] border-none"
             )}
           >
@@ -197,7 +197,7 @@ export const Sidebar = memo(function Sidebar({
 
         {!collapsed && video && follows.length > 0 && (
           <div>
-            <p className="mb-2 px-3 text-[10px] font-bold tracking-[0.16em] text-ink3 uppercase">{session ? "Subscriptions" : "Channels you follow"}</p>
+ <p className="mb-2 px-3 text-[10px] font-medium text-ink3 ">{session ? "Subscriptions" : "Channels you follow"}</p>
             {(
               <div className="space-y-0.5">
                 {follows.slice(0, 12).map((c) => (
@@ -223,7 +223,7 @@ export const Sidebar = memo(function Sidebar({
         {!collapsed && !video && (
           <div>
             <div className="mb-2 flex items-center justify-between px-3">
-              <p className="text-[10px] font-bold tracking-[0.16em] text-ink3 uppercase">Your playlists</p>
+ <p className="text-[10px] font-medium text-ink3 ">Your playlists</p>
               <IconButton
                 size="sm"
                 aria-label="Create playlist"
@@ -294,7 +294,7 @@ export const Sidebar = memo(function Sidebar({
 
         <div className="space-y-1">
           {!collapsed && (
-            <p className="mb-1 px-3 text-[10px] font-bold tracking-[0.16em] text-ink3 uppercase">Collection</p>
+ <p className="mb-1 px-3 text-[10px] font-medium text-ink3 ">Collection</p>
           )}
           {(video ? VIDEO_COLLECTION : saved.signedIn ? COLLECTION.map((i) => (i.key === "favorites" ? { ...i, label: "Liked songs", icon: ThumbsUp } : i)) : COLLECTION).map((item) => (
             <NavItemButton

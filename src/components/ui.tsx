@@ -53,10 +53,7 @@ export function Artwork({
   const failed = stage >= chain.length;
   const showImage = Boolean(active) && !failed;
   return (
-    <div
-      className={cn("relative overflow-hidden bg-elev2", rounded, className)}
-      style={{ containerType: "inline-size" }}
-    >
+    <div className={cn("relative overflow-hidden bg-elev2", rounded, className)}>
       {showImage ? (
         <img
           key={active}
@@ -75,7 +72,7 @@ export function Artwork({
           style={{ backgroundImage: gradientFrom(alt) }}
         >
           {initials(alt) ? (
-            <span className="text-[clamp(0.7rem,22cqw,2.4rem)] font-bold tracking-tight text-white/90 drop-shadow">
+            <span className="text-2xl font-semibold text-white/90">
               {initials(alt)}
             </span>
           ) : (
@@ -109,8 +106,8 @@ export function IconButton({
       type="button"
       aria-pressed={active}
       className={cn(
-        "focus-ring inline-flex shrink-0 items-center justify-center rounded-full text-ink2 transition-all duration-200",
-        "hover:bg-ink/[0.08] hover:text-ink active:scale-90 active:brightness-110",
+        "focus-ring inline-flex shrink-0 items-center justify-center rounded-full text-ink2 transition-colors duration-200",
+        "hover:bg-ink/[0.08] hover:text-ink active:opacity-80 active:brightness-110",
         active && "bg-accent/12 text-accent hover:text-accent",
         sizes[size],
         className,
@@ -138,7 +135,7 @@ export function Button({
     <button
       type="button"
       className={cn(
-        "focus-ring inline-flex items-center justify-center gap-2 rounded-full px-4 py-2 text-sm font-semibold transition-all duration-200 active:scale-[0.97] disabled:opacity-40",
+        "focus-ring inline-flex items-center justify-center gap-2 rounded-full px-4 py-2 text-sm font-semibold transition-colors duration-200 active:scale-[0.97] disabled:opacity-40",
         variant === "solid" && "ab-btn-solid bg-accent text-white hover:brightness-110 glow-soft shadow-[0_14px_34px_-18px_var(--glow)]",
         variant === "outline" && "ab-btn-outline glass-inset border border-line bg-ink/[0.03] text-ink hover:border-accent hover:text-accent",
         variant === "ghost" && "text-ink2 hover:bg-ink/[0.08] hover:text-ink",
@@ -174,7 +171,7 @@ export function Tooltip({ children, content, position = "top" }: { children: Rea
       {children}
       <div
         className={cn(
-          "pointer-events-none absolute z-[100] scale-95 opacity-0 transition-all duration-200 group-hover:scale-100 group-hover:opacity-100",
+          "pointer-events-none absolute z-[100] scale-95 opacity-0 transition-colors duration-200 group-hover:scale-100 group-hover:opacity-100",
           posClasses[position]
         )}
       >
@@ -198,7 +195,7 @@ export function Chip({
       type="button"
       data-active={active ? "true" : undefined}
       className={cn(
-        "ab-chip focus-ring glass-inset shrink-0 rounded-full border px-3.5 py-1.5 text-xs font-semibold whitespace-nowrap transition-all duration-200",
+        "ab-chip focus-ring glass-inset shrink-0 rounded-full border px-3.5 py-1.5 text-xs font-semibold whitespace-nowrap transition-colors duration-200",
         active
           ? "border-transparent bg-accent text-white shadow-[0_8px_26px_-10px_var(--glow)]"
           : "border-line bg-ink/[0.03] text-ink2 hover:border-accent/60 hover:text-ink",
@@ -229,7 +226,7 @@ export function SectionHeader({
   return (
     <div className="mb-4 flex items-end justify-between gap-4">
       <div className="min-w-0 max-w-[56rem]">
-        <h2 className="flex items-center gap-2 text-lg font-black tracking-tight text-ink sm:text-xl">
+        <h2 className="flex items-center gap-2 text-lg font-semibold tracking-tight text-ink sm:text-xl">
           {icon}
           <span className="text-balance leading-tight" data-tip={!showSubtitle ? subtitle : undefined}>
             {title}
@@ -390,7 +387,7 @@ export function Modal({
   // opened the dialog (React bubbles portal events through the tree).
   return createPortal(
     <div onClick={(e) => e.stopPropagation()} className="fixed inset-0 z-[90] flex items-end justify-center pt-[var(--sa-top)] sm:items-center sm:p-6 sm:pt-[calc(var(--sa-top)+1.5rem)] sm:pb-[calc(var(--sa-bottom)+1.5rem)]">
-      <div className="ab-scrim absolute inset-0 bg-black/60 backdrop-blur-sm animate-fade-in" onClick={onClose} />
+      <div className="ab-scrim absolute inset-0 bg-black/60  animate-fade-in" onClick={onClose} />
       <div
         role="dialog"
         aria-modal="true"

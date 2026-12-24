@@ -120,7 +120,7 @@ export function SettingsView() {
                     aria-pressed={on}
                     onClick={() => setAccent(a.value)}
                     className={cn(
-                      "focus-ring relative h-9 w-9 rounded-full transition hover:scale-105",
+                      "focus-ring relative h-9 w-9 rounded-full transition ",
                       on && "ring-2 ring-ink ring-offset-2 ring-offset-[var(--c-base)]",
                     )}
                     style={{ background: `linear-gradient(135deg, ${a.value}, ${a.value}aa)` }}
@@ -208,7 +208,7 @@ export function SettingsView() {
             </div>
             {update.progress !== null && (
               <div className="h-1.5 w-full overflow-hidden rounded-full bg-ink/10">
-                <div className="h-full rounded-full bg-sky-400 transition-all duration-200" style={{ width: `${Math.round(update.progress * 100)}%` }} />
+                <div className="h-full rounded-full bg-sky-400 transition-colors duration-200" style={{ width: `${Math.round(update.progress * 100)}%` }} />
               </div>
             )}
             {update.hint && <p className="text-[10px] leading-relaxed text-ink3">{update.hint}</p>}

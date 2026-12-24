@@ -83,7 +83,7 @@ export function UndoToast() {
         <button
           type="button"
           onClick={() => finish("undo")}
-          className="focus-ring inline-flex h-10 shrink-0 items-center gap-1.5 rounded-full bg-accent/15 px-4 text-[13px] font-black text-accent transition hover:bg-accent/25 active:scale-95"
+          className="focus-ring inline-flex h-10 shrink-0 items-center gap-1.5 rounded-full bg-accent/15 px-4 text-[13px] font-semibold text-accent transition hover:bg-accent/25 active:opacity-80"
         >
           <RotateCcw className="h-4 w-4" /> Undo
           <span className="w-5 text-right text-[11px] font-bold tabular-nums opacity-70">{Math.ceil(left / 1000)}</span>

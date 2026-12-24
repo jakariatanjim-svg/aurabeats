@@ -219,7 +219,7 @@ export function LyricsViewer({ track, romanized, onRomanizable }: Props) {
               {[0, 1, 2].map((i) => (
                 <span
                   key={i}
-                  className="h-3 w-3 animate-pulse rounded-full bg-ink/70"
+                  className="h-3 w-3  rounded-full bg-ink/70"
                   style={{ animationDelay: `${i * 250}ms`, animationDuration: "1.6s" }}
                 />
               ))}
@@ -240,7 +240,7 @@ export function LyricsViewer({ track, romanized, onRomanizable }: Props) {
                       setFollow(true);
                     }}
                     className={cn(
-                      "origin-left cursor-pointer py-2.5 text-[1.65rem] leading-[1.22] font-extrabold tracking-tight break-words transition-[color,transform,opacity] duration-500 ease-out sm:text-[2.1rem]",
+                      "origin-left cursor-pointer py-2.5 text-[1.65rem] leading-[1.22] font-semibold tracking-tight break-words transition-[color,transform,opacity] duration-500 ease-out sm:text-[2.1rem]",
                       on ? "scale-100 text-ink" : "scale-[0.97] text-ink/28 hover:text-ink/55",
                       !l.text && "text-[1.2rem] sm:text-[1.4rem]",
                     )}
@@ -268,7 +268,7 @@ export function LyricsViewer({ track, romanized, onRomanizable }: Props) {
           type="button"
           onClick={resync}
           aria-label="Sync lyrics"
-          className="surface-raised animate-fade-in absolute right-4 bottom-4 flex h-11 items-center gap-2 rounded-full px-4 text-[13px] font-bold text-ink shadow-lg transition-transform active:scale-95"
+          className="surface-raised animate-fade-in absolute right-4 bottom-4 flex h-11 items-center gap-2 rounded-full px-4 text-[13px] font-bold text-ink shadow-lg transition-transform active:opacity-80"
         >
           <LocateFixed className="h-4 w-4 text-accent" />
           Sync

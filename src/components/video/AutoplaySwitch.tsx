@@ -17,7 +17,7 @@ export function AutoplaySwitch({ className }: { className?: string }) {
       title={label}
       aria-label={label}
       onClick={() => setVideoSettings({ autoplay: !on })}
-      className={cn("flex h-10 w-12 shrink-0 items-center justify-center rounded-full active:scale-95", className)}
+      className={cn("flex h-10 w-12 shrink-0 items-center justify-center rounded-full active:opacity-80", className)}
     >
       <span className={cn("relative h-3.5 w-9 rounded-full transition-colors", on ? "bg-white/70" : "bg-white/30")}>
         <span

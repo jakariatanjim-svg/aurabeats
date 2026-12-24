@@ -57,9 +57,9 @@ export function PrivacyView() {
       <section className="blur-panel glass-inset rounded-[2rem] px-6 py-8 sm:px-10 sm:py-10">
         <div className="mb-4 inline-flex items-center gap-2 rounded-full border border-line bg-ink/[0.05] px-3.5 py-1.5">
           <Shield className="h-4 w-4 text-accent" />
-          <span className="text-[11px] font-bold uppercase tracking-[0.16em] text-ink2">Privacy Policy</span>
+ <span className="text-[11px] font-medium text-ink2">Privacy Policy</span>
         </div>
-        <h1 className="mb-3 text-3xl font-black tracking-tight text-ink sm:text-4xl">
+        <h1 className="mb-3 text-3xl font-semibold tracking-tight text-ink sm:text-4xl">
           Your data stays yours.
         </h1>
         <p className="max-w-xl text-sm leading-relaxed" style={{ color: "var(--c-ink2)" }}>

@@ -35,8 +35,8 @@ function PlayOverlay({ playing, onClick, size = "md" }: { playing: boolean; onCl
       onClick={onClick}
       aria-label={playing ? "Pause" : "Play"}
       className={cn(
-        "focus-ring flex items-center justify-center rounded-full bg-accent text-white shadow-lg transition-all duration-200",
-        "translate-y-1 opacity-0 scale-90 group-hover:translate-y-0 group-hover:opacity-100 group-hover:scale-100 hover:brightness-110 active:scale-90",
+        "focus-ring flex items-center justify-center rounded-full bg-accent text-white shadow-lg transition-colors duration-200",
+        "translate-y-1 opacity-0 scale-90 group-hover:translate-y-0 group-hover:opacity-100 group-hover:scale-100 hover:brightness-110 active:opacity-80",
         playing && "translate-y-0 opacity-100 scale-100",
         dims[size],
       )}
@@ -337,7 +337,7 @@ export function TrackRow({
             {track.title}
           </span>
           {track.isLive && (
-            <span className="flex shrink-0 items-center gap-1 rounded-full bg-rose-500/15 px-1.5 py-0.5 text-[9px] font-bold tracking-wide text-rose-400 uppercase">
+ <span className="flex shrink-0 items-center gap-1 rounded-full bg-rose-500/15 px-1.5 py-0.5 text-[9px] font-medium text-rose-400 ">
               <RadioIcon className="h-2.5 w-2.5" /> live
             </span>
           )}
@@ -345,7 +345,7 @@ export function TrackRow({
         <div className="mt-0.5 flex items-center gap-1.5 truncate text-xs text-ink3">
           <span className="truncate">{track.artist}</span>
           <span
-            className="hidden shrink-0 rounded px-1 py-px text-[9px] font-bold tracking-wide text-ink3 uppercase opacity-70 ring-1 ring-current sm:inline"
+ className="hidden shrink-0 rounded px-1 py-px text-[9px] font-medium text-ink3 opacity-70 ring-1 ring-current sm:inline"
             title={
               track.source === "archive"
                 ? "Internet Archive · CC music"
@@ -464,12 +464,12 @@ export function TrackCard({ track, context }: { track: Track; context?: Track[] 
           />
         </div>
         {track.isLive ? (
-          <span className="absolute top-2 left-2 flex items-center gap-1 rounded-full bg-rose-600 px-1.5 py-0.5 text-[8px] font-bold tracking-wide text-white uppercase shadow sm:px-2 sm:text-[9px]">
+ <span className="absolute top-2 left-2 flex items-center gap-1 rounded-full bg-rose-600 px-1.5 py-0.5 text-[8px] font-medium text-white shadow sm:px-2 sm:text-[9px]">
             <RadioIcon className="h-2 w-2 sm:h-2.5 sm:w-2.5" /> live
           </span>
         ) : (
           offline && (
-            <span className="absolute top-2 left-2 flex items-center gap-1 rounded-full bg-accent/90 px-1.5 py-0.5 text-[8px] font-bold tracking-wide text-white uppercase shadow backdrop-blur-sm sm:px-2 sm:text-[9px]">
+ <span className="absolute top-2 left-2 flex items-center gap-1 rounded-full bg-accent/90 px-1.5 py-0.5 text-[8px] font-medium text-white shadow sm:px-2 sm:text-[9px]">
               <DownloadCloud className="h-2 w-2 sm:h-2.5 sm:w-2.5" /> offline
             </span>
           )
@@ -525,7 +525,7 @@ export function HeroCard({ track, context, eager = false }: { track: Track; cont
     <div className="blur-panel relative overflow-hidden p-5 sm:p-7">
       <div className="relative flex flex-col gap-5 sm:flex-row sm:items-center">
         <div
-          className="relative mx-auto w-40 shrink-0 cursor-pointer select-none transition-transform duration-300 hover:scale-[1.02] active:scale-95 sm:mx-0 sm:w-44"
+          className="relative mx-auto w-40 shrink-0 cursor-pointer select-none transition-transform duration-300 hover:scale-[1.02] active:opacity-80 sm:mx-0 sm:w-44"
           role="button"
           tabIndex={0}
           aria-label={`Play ${track.title}`}
@@ -547,8 +547,8 @@ export function HeroCard({ track, context, eager = false }: { track: Track; cont
           />
         </div>
         <div className="min-w-0 flex-1 text-center sm:text-left">
-          <p className="text-[11px] font-bold tracking-[0.18em] text-accent uppercase">Featured right now</p>
-          <h2 className="mt-1.5 truncate text-2xl font-black tracking-tight text-ink text-glow sm:text-4xl">
+ <p className="text-[11px] font-medium text-accent ">Featured right now</p>
+          <h2 className="mt-1.5 truncate text-2xl font-semibold tracking-tight text-ink text-glow sm:text-4xl">
             {track.title}
           </h2>
           <p className="mt-1 truncate text-sm text-ink2">

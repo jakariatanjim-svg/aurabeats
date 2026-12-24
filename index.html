@@ -1,41 +1,37 @@
 <!doctype html>
-<html lang="en" data-theme="liquid" data-mode="dark">
+<html lang="en" data-theme="material" data-mode="dark">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-    <meta name="theme-color" content="#06030f" media="(prefers-color-scheme: dark)" />
-    <meta name="theme-color" content="#7c5cff" media="(prefers-color-scheme: light)" />
-    <!-- Critical CSS: paints background + skeleton instantly before JS -->
+    <meta name="theme-color" content="#0e0e12" media="(prefers-color-scheme: dark)" />
+    <meta name="theme-color" content="#f1f1f6" media="(prefers-color-scheme: light)" />
+    <!-- Critical CSS: neutral background and a flat mark, painted before JS -->
     <style>
       *,::before,::after{box-sizing:border-box}
       html,body,#root{height:100%;margin:0}
       body{
-        background-color:#03010a;
-        background-image:radial-gradient(circle at 15% 30%,rgba(59,130,246,.18) 0%,transparent 45%),
-          radial-gradient(circle at 85% 70%,rgba(34,211,238,.14) 0%,transparent 50%),
-          radial-gradient(circle at 50% 100%,rgba(255,0,128,.09) 0%,transparent 60%);
+        background-color:#0e0e12;
         font-family:Outfit,system-ui,-apple-system,sans-serif;
         overflow:hidden;
-        color:#f8f5ff;
+        color:#e6e5ec;
         -webkit-font-smoothing:antialiased;
       }
-      #root{display:flex;align-items:center;justify-content:center}
       #app-loading{
-        display:flex;flex-direction:column;align-items:center;gap:20px;
-        position:fixed;inset:0;background:inherit;
-        z-index:999;align-items:center;justify-content:center;
-        transition:opacity .3s ease;
+        display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;
+        position:fixed;inset:0;background:inherit;z-index:999;
+        transition:opacity .2s ease;
       }
       .app-logo{
-        width:56px;height:56px;border-radius:16px;
-        background:linear-gradient(135deg,#3b82f6,#22d3ee);
-        /* same as tab favicon */
+        width:48px;height:48px;border-radius:12px;
+        background:#1c1c21;color:#e6e5ec;
         display:flex;align-items:center;justify-content:center;
-        box-shadow:0 0 30px rgba(59,130,246,.5);
-        animation:pulse 1.6s ease-in-out infinite;
       }
-      @keyframes pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.06)}}
-      .app-loading-text{font-size:13px;font-weight:600;opacity:.45;letter-spacing:.12em;text-transform:uppercase}
+      .app-loading-text{font-size:13px;font-weight:500;color:#91909a}
+      @media (prefers-color-scheme: light){
+        body{background-color:#f1f1f6;color:#1b1b21}
+        .app-logo{background:#e4e3ea;color:#1b1b21}
+        .app-loading-text{color:#77767f}
+      }
     </style>
     <meta http-equiv="X-Content-Type-Options" content="nosniff" />
     <meta name="referrer" content="strict-origin-when-cross-origin" />
@@ -91,26 +87,19 @@
     <link rel="apple-touch-icon" sizes="180x180" href="/icon-512.png" />
     <link rel="apple-touch-icon" sizes="152x152" href="/icon-512.png" />
     <link rel="apple-touch-icon" sizes="120x120" href="/icon-512.png" />
-    <!-- Main content = YouTube / YouTube Music: connect to those first.
-         i.ytimg.com serves every thumbnail; the two Piped servers answer
-         search / related / trending. -->
+    <!-- Only the hosts the first screen actually needs. -->
     <link rel="preconnect" href="https://i.ytimg.com" />
-    <link rel="preconnect" href="https://pipedapi.ducks.party" crossorigin />
-    <link rel="preconnect" href="https://api.piped.private.coffee" crossorigin />
     <link rel="preconnect" href="https://www.youtube.com" />
     <link rel="dns-prefetch" href="https://suggestqueries-clients6.youtube.com" />
-    <!-- Fallback sources: DNS only (they load later, never first) -->
-    <link rel="dns-prefetch" href="https://saavn.sumit.co" />
-    <link rel="dns-prefetch" href="https://api.jamendo.com" />
-    <link rel="dns-prefetch" href="https://archive.org" />
-    <link rel="dns-prefetch" href="https://discoveryprovider.audius.co" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
-      href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800;900&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Inter:wght@300;400;500;600;700;800&family=Roboto:wght@400;500;700&display=swap"
+      href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600&display=swap"
       rel="stylesheet"
+      media="print"
+      onload="this.media='all'"
     />
-    <!-- Favicon: blue-to-cyan waveform logo — same on tab, PWA, homescreen -->
+    <!-- Flat waveform mark, matching the app icon -->
     <link rel="icon" type="image/svg+xml" href="/icon.svg" />
     <link rel="icon" type="image/png" sizes="512x512" href="/icon-512.png" />
     <link rel="apple-touch-icon" href="/icon-512.png" />

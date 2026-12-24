@@ -52,7 +52,7 @@ export function ShortTile({ s, list, index, className }: { s: ShortItem; list: S
             const img = e.currentTarget;
             if (!img.src.includes("hqdefault")) img.src = `https://i.ytimg.com/vi/${s.id}/hqdefault.jpg`;
           }}
-          className="h-full w-full object-cover transition duration-300 group-hover:scale-105"
+          className="h-full w-full object-cover transition duration-300 group-"
         />
       </span>
       {s.title && <span className="mt-2 line-clamp-2 text-[14px] leading-snug font-semibold text-ink">{s.title}</span>}

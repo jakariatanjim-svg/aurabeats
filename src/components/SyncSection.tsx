@@ -370,7 +370,7 @@ function SendModal({ open, onClose }: { open: boolean; onClose: () => void }) {
               type="button"
               onClick={() => copy(code, "Code")}
               data-tip="Tap to copy"
-              className="focus-ring mx-auto block rounded-2xl border border-line bg-ink/[0.03] px-5 py-2.5 font-mono text-3xl font-black tracking-[0.18em] text-ink tabular-nums transition active:scale-[0.98] sm:text-4xl"
+              className="focus-ring mx-auto block rounded-2xl border border-line bg-ink/[0.03] px-5 py-2.5 font-mono text-3xl font-semibold tracking-[0.18em] text-ink tabular-nums transition active:scale-[0.98] sm:text-4xl"
             >
               {prettyCode(code)}
             </button>
@@ -437,7 +437,7 @@ function ReceivedPanel({ st }: { st: Extract<ReceiverStatus, { phase: "received"
       <div className="grid grid-cols-2 gap-2">
         {Object.entries(st.summary).map(([k, v]) => (
           <div key={k} className="rounded-2xl border border-line bg-ink/[0.02] px-3 py-2">
-            <p className="text-base font-black text-ink tabular-nums">{v}</p>
+            <p className="text-base font-semibold text-ink tabular-nums">{v}</p>
             <p className="truncate text-[10px] text-ink3">{k}</p>
           </div>
         ))}
@@ -696,7 +696,7 @@ function CodeBoxes({
               {i === 4 && <span className="w-1.5 text-ink3">-</span>}
               <span
                 className={cn(
-                  "flex h-11 w-8 items-center justify-center rounded-xl border font-mono text-xl font-black text-ink transition sm:h-12 sm:w-9",
+                  "flex h-11 w-8 items-center justify-center rounded-xl border font-mono text-xl font-semibold text-ink transition sm:h-12 sm:w-9",
                   active ? "border-accent ring-2 ring-accent/25" : value[i] ? "border-ink/25" : "border-line",
                   disabled && "opacity-60",
                 )}
@@ -744,7 +744,7 @@ function Busy({ text, small }: { text: string; small?: boolean }) {
 function Progress({ value }: { value: number }) {
   return (
     <div className="h-1.5 w-full overflow-hidden rounded-full bg-ink/10">
-      <div className="h-full rounded-full bg-accent transition-all duration-200" style={{ width: `${Math.round(value * 100)}%` }} />
+      <div className="h-full rounded-full bg-accent transition-colors duration-200" style={{ width: `${Math.round(value * 100)}%` }} />
     </div>
   );
 }

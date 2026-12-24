@@ -108,6 +108,7 @@ function extensionZip(): Plugin {
 
 // https://vite.dev/config/
 export default defineConfig({
+  server: { host: "0.0.0.0", allowedHosts: true },
   plugins: [react(), tailwindcss(), ...(isApk ? [viteSingleFile()] : [extensionZip()])],
   build: isApk
     ? undefined
