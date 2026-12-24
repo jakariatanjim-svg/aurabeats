@@ -167,7 +167,6 @@ export const Sidebar = memo(function Sidebar({
         <div className={cn("flex items-center gap-3 min-w-0", collapsed && "hidden")}>
           <div className="ab-season-logo relative flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-2xl text-white">
             <WaveformLogo className="h-full w-full" />
-            <div className="pointer-events-none absolute inset-0 rounded-2xl ring-1 ring-white/25" />
           </div>
           <div className="min-w-0">
             <p className="truncate text-base leading-tight font-semibold tracking-tight text-ink drop-shadow-sm">AuraBeats</p>
