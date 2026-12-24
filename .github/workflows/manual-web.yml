@@ -92,9 +92,10 @@ jobs:
           TAG="${{ steps.version.outputs.tag }}"
           VERSION="${{ steps.version.outputs.version }}"
 
+          REPO_NAME="${GITHUB_REPOSITORY##*/}"
           gh release create "$TAG" aurabeats-web.zip \
             --target "$GITHUB_SHA" \
-            --title "AuraBeats — v$VERSION" \
+            --title "$REPO_NAME — v$VERSION" \
             --generate-notes \
             --latest
 

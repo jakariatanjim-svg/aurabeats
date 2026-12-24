@@ -12,8 +12,7 @@ import { zipExtension } from "./scripts/zip-extension.mjs";
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
-// Commit SHA baked into the bundle so the in-app update check can tell whether
-// the installed build matches the commit a GitHub Release was built from.
+// Commit SHA baked into installed builds alongside their version.
 let buildSha = "";
 try {
   buildSha = execSync("git rev-parse HEAD", { stdio: ["ignore", "pipe", "ignore"] })
@@ -27,11 +26,11 @@ try {
  * Release version baked into the bundle (e.g. "1.4").
  *
  * The release workflows export APP_VERSION before `npm run build`:
- *   • Manual: Website Build -> the brand-new version it is about to publish
- *   • Manual: APK Build     -> the version of the release the APK is pushed into
- * The updater compares this against the latest GitHub Release and only offers a
- * download when that release is strictly newer, so a build can never "update"
- * itself to the version it already is.
+ *   • Website releases -> the brand-new version it is about to publish
+ *   • APK builds       -> the version of the release the APK is pushed into
+ * The updater reads the GitHub releases feed and only offers a download when
+ * that version is strictly newer, so a build can never "update" itself to the
+ * version it already is.
  *
  * Local builds fall back to package.json (0.0.0), which simply reads as older
  * than any published release.

@@ -18,7 +18,7 @@ import { cn } from "@/utils/cn";
 import { ACCENTS, useTheme } from "@/hooks/useTheme";
 import { usePlayer } from "@/hooks/usePlayer";
 import { useAppUpdate } from "@/hooks/useAppUpdate";
-import { installedVersionLabel } from "@/utils/updater";
+import { APP_BUILD_SHA, installedVersionLabel } from "@/utils/updater";
 import { showVolumeUi } from "@/utils/device";
 import { Button, SectionHeader, Slider } from "@/components/ui";
 import { openTour } from "@/components/Tutorial";
@@ -33,17 +33,6 @@ import { SyncSection } from "@/components/SyncSection";
 const isCapacitor = typeof window !== "undefined" && Boolean((window as { Capacitor?: { isNativePlatform?: () => boolean } }).Capacitor?.isNativePlatform?.());
 const isApp = isCapacitor;
 
-/**
- * Running as an installed PWA (own window, no browser chrome) rather than a
- * plain browser tab. The version stamp is shown for the two "app" forms — an
- * installed PWA and the Android build — while the plain website stays a plain
- * website.
- */
-const isPwaInstalled =
-  typeof window !== "undefined" &&
-  (window.matchMedia?.("(display-mode: standalone)").matches === true ||
-    (window.navigator as unknown as { standalone?: boolean }).standalone === true);
-
 /** Theme cores shown in Settings. */
 const THEME_CORES: { key: ThemeName; name: string; desc: string; icon: typeof Sparkles }[] = [
   { key: "material", name: "Material UI", desc: "Material 3", icon: Shapes },
@@ -57,8 +46,8 @@ const THEME_CORES: { key: ThemeName; name: string; desc: string; icon: typeof Sp
 export function SettingsView() {
   const { volume, setVolume, toast, settings, updateSettings } = usePlayer();
   const { theme, setTheme, mode, toggleMode, accent, setAccent, blur, setBlur } = useTheme();
-  // Native builds update in-app (download + progress + installer).
-  const update = useAppUpdate(isApp, toast);
+  // Native builds update in-app (feed check + download + installer).
+  const update = useAppUpdate(isApp, toast, false);
 
   return (
     <div className="mx-auto max-w-3xl space-y-7 pb-4">
@@ -191,35 +180,41 @@ export function SettingsView() {
 
       <SyncSection />
 
-      {(isApp || isPwaInstalled) && (
+      {isApp && (
         <section>
           <SectionHeader title="App" icon={<Smartphone className="h-4 w-4 text-accent" />} />
           <div className="blur-panel space-y-3 p-4">
-            {isApp ? (
-              <>
+            <div className="flex flex-wrap gap-2">
+              <Button
+                variant="outline"
+                disabled={update.checking || update.downloading}
+                onClick={() => void update.refresh()}
+                className="flex-1 justify-start border-sky-500/30 text-sky-400 hover:border-sky-500 hover:text-sky-300"
+              >
+                <RefreshCw className={cn("h-3.5 w-3.5", update.checking && "animate-spin")} />
+                {update.checking ? "Checking for updates…" : "Check for updates"}
+              </Button>
+              {update.check?.status === "available" && (
                 <Button
                   variant="outline"
-                  disabled={update.downloading || update.checking}
+                  disabled={update.downloading}
                   onClick={() => void update.runUpdate()}
-                  className="w-full justify-start border-sky-500/30 text-sky-400 hover:border-sky-500 hover:text-sky-300"
+                  className="flex-1 justify-start border-emerald-500/30 text-emerald-400 hover:border-emerald-500 hover:text-emerald-300"
                 >
                   <Smartphone className="h-3.5 w-3.5" />
                   {update.label}
                 </Button>
-                {update.progress !== null && (
-                  <div className="h-1.5 w-full overflow-hidden rounded-full bg-ink/10">
-                    <div className="h-full rounded-full bg-sky-400 transition-all duration-200" style={{ width: `${Math.round(update.progress * 100)}%` }} />
-                  </div>
-                )}
-                {update.hint && <p className="text-[10px] leading-relaxed text-ink3">{update.hint}</p>}
-              </>
-            ) : (
-              <Button variant="outline" onClick={() => window.location.reload()} className="w-full justify-start">
-                <RefreshCw className="h-3.5 w-3.5" /> Reload app
-              </Button>
+              )}
+            </div>
+            {update.progress !== null && (
+              <div className="h-1.5 w-full overflow-hidden rounded-full bg-ink/10">
+                <div className="h-full rounded-full bg-sky-400 transition-all duration-200" style={{ width: `${Math.round(update.progress * 100)}%` }} />
+              </div>
             )}
+            {update.hint && <p className="text-[10px] leading-relaxed text-ink3">{update.hint}</p>}
             <p className="text-[11px] text-ink3">
               Version <span className="font-bold text-ink2">{installedVersionLabel()}</span>
+              {APP_BUILD_SHA && <span className="ml-1.5 font-mono text-[10px]">({APP_BUILD_SHA.slice(0, 7)})</span>}
             </p>
           </div>
         </section>
