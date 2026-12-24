@@ -17,7 +17,7 @@ Songs and YouTube in one calm, free player — no account, no subscription.
 ![Free](https://img.shields.io/badge/Free-forever-10b981?style=flat-square)
 ![No sign-up](https://img.shields.io/badge/No-sign--up-6366f1?style=flat-square)
 ![Ad-free video on Android](https://img.shields.io/badge/Ad--free_video-Android-f43f5e?style=flat-square)
-![Up to 4K](https://img.shields.io/badge/Video-up_to_4K-0ea5e9?style=flat-square)
+![All quality](https://img.shields.io/badge/Video-All_quality-0ea5e9?style=flat-square)
 
 <sub>Web&nbsp;&nbsp;·&nbsp;&nbsp;Android&nbsp;&nbsp;·&nbsp;&nbsp;Installable on PC and Mac</sub>
 
@@ -56,7 +56,7 @@ Everything personal — favourites, playlists, history and followed channels —
     </td>
     <td width="50%" valign="top">
       <h3>🎬 Video</h3>
-      Switch to Video at any time. The Android app plays YouTube ad-free, in every available quality up to 4K. On a computer, rest the mouse on a video for a quick preview. Follow channels and pick up where you left off.
+      Switch to Video at any time. The Android app plays YouTube ad-free in all available qualities — right up to the highest the video offers. On a computer, rest the mouse on a video for a quick preview. Follow channels and pick up where you left off.
     </td>
   </tr>
   <tr>

@@ -6,8 +6,9 @@ import { appEnv } from "@/services/video/net";
 import { getVideoSettings, setVideoSettings, subscribeVideoSettings } from "@/services/video/settings";
 import { usePipSupported } from "@/services/pip";
 
-const QUALITIES: { value: "auto" | number; label: string }[] = [
+const QUALITIES: { value: "auto" | "all" | number; label: string }[] = [
   { value: "auto", label: "Auto" },
+  { value: "all", label: "All quality" },
   { value: 2160, label: "4K" },
   { value: 1440, label: "1440p" },
   { value: 1080, label: "1080p" },
