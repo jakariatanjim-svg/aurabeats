@@ -2,14 +2,14 @@
  * Automatic season + event skinning for web and Android.
  *
  * Dates follow Bangladesh time (UTC+6): Oct–Feb = winter, Mar–Sep = summer.
- * Events override the icon on their day: New Year (Jan 1) and Pohela Boishakh
- * (Apr 14). Everything is derived from the device
+ * Events override the icon on their day: New Year (Jan 1), Pohela Boishakh
+ * (Apr 14) and Christmas (Dec 25). Everything is derived from the device
  * clock — no network call, no sign-in, no manual switch.
  */
 import { useSyncExternalStore } from "react";
 
 export type Season = "summer" | "winter";
-export type SeasonEvent = "none" | "new-year" | "pohela-boishakh";
+export type SeasonEvent = "none" | "new-year" | "pohela-boishakh" | "christmas";
 export type IconKey = Season | Exclude<SeasonEvent, "none">;
 
 export interface SeasonInfo {
@@ -26,6 +26,7 @@ const ICONS: Record<IconKey, { src: string; color: string; label: string }> = {
   winter: { src: "/icons/winter.png", color: "#38bdf8", label: "Winter" },
   "new-year": { src: "/icons/new-year.png", color: "#1e3a8a", label: "New Year" },
   "pohela-boishakh": { src: "/icons/pohela-boishakh.png", color: "#dc2626", label: "Pohela Boishakh" },
+  christmas: { src: "/icons/christmas.png", color: "#1d4ed8", label: "Christmas" },
 };
 
 /** Month and day in Asia/Dhaka (UTC+6, no daylight saving). */
@@ -40,6 +41,7 @@ export function seasonFor(now: Date = new Date()): SeasonInfo {
   let event: SeasonEvent = "none";
   if (month === 1 && day === 1) event = "new-year";
   else if (month === 4 && day === 14) event = "pohela-boishakh";
+  else if (month === 12 && day === 25) event = "christmas";
   const icon: IconKey = event === "none" ? season : event;
   const meta = ICONS[icon];
   return { season, event, icon, iconSrc: meta.src, color: meta.color, label: meta.label };
