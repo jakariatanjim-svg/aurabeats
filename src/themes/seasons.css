@@ -23,16 +23,6 @@
   box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.45), 0 8px 20px -8px rgb(245 158 11 / 0.65);
 }
 
-[data-season="summer"] .ab-topbar::before {
-  content: "";
-  position: absolute;
-  z-index: 2;
-  inset: 0 0 auto;
-  height: 2px;
-  pointer-events: none;
-  background: linear-gradient(90deg, transparent, rgb(251 191 36 / 0.7), rgb(249 115 22 / 0.5), transparent);
-}
-
 /* Warm sun-motes behind the liquid ambiance, never covering controls. */
 [data-season="summer"] .ab-ambient::after {
   content: "";
@@ -59,30 +49,35 @@
   content: "";
   position: absolute;
   z-index: 3;
-  left: -1px;
-  right: -1px;
-  top: -1px;
+  inset: 0 0 auto;
   height: 16px;
   pointer-events: none;
-  background: url("/snow-cap.svg") top center / 100% 100% no-repeat;
-  filter: drop-shadow(0 2px 2px rgb(56 189 248 / 0.35));
+  border-radius: inherit;
+  background: url("/snow-cap.svg") top center / 100% 16px no-repeat;
 }
 [data-season="winter"] .ab-primary::before {
   height: 11px; /* keep the play/pause glyph clear */
+  background-size: 100% 11px;
 }
 [data-season="winter"] .ab-frozen:not(.ab-primary)::before {
   height: 20px;
+  background-size: 100% 20px;
 }
+
+[data-season="winter"] :is(.ab-sidebar, .ab-navbar, .surface-raised.relative) {
+  --snow-radius: var(--panel-radius, 20px);
+}
+[data-season="winter"] .ab-sidebar { --snow-radius: var(--shell-radius, 24px); }
+[data-season="winter"] .ab-navbar { --snow-radius: 0px; }
 
 [data-season="winter"] :is(.ab-sidebar, .ab-navbar, .surface-raised.relative)::after {
   content: "";
   position: absolute;
   z-index: 2;
-  inset: 0 0 auto;
-  height: 9px;
+  inset: 0;
   pointer-events: none;
-  border-radius: inherit;
   background: url("/snow-ridge.svg") top left / 240px 9px repeat-x;
+  clip-path: inset(0 round var(--snow-radius));
   opacity: 0.95;
 }
 
@@ -156,25 +151,6 @@
 @keyframes ab-snowfall {
   from { transform: translateY(0); }
   to { transform: translateY(320px); }
-}
-
-/* ---------------------------- EVENT ACCENTS ------------------------------ */
-[data-event]:not([data-event="none"]) .ab-topbar::before {
-  content: "";
-  position: absolute;
-  z-index: 2;
-  inset: 0 0 auto;
-  height: 2px;
-  pointer-events: none;
-}
-[data-event="christmas"] .ab-topbar::before {
-  background: linear-gradient(90deg, transparent, #ef4444, #22c55e, #ef4444, transparent);
-}
-[data-event="new-year"] .ab-topbar::before {
-  background: linear-gradient(90deg, transparent, #fbbf24, #fde68a, #fbbf24, transparent);
-}
-[data-event="pohela-boishakh"] .ab-topbar::before {
-  background: linear-gradient(90deg, transparent, #dc2626, #f59e0b, #dc2626, transparent);
 }
 
 /* Respect reduced motion and the "blur off" low-power setting. */

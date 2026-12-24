@@ -141,6 +141,8 @@ body,
   @supports (height: 100dvh) {
     height: 100dvh;
   }
+  /* Browser zoom can make dvh disagree with the root box: never overflow it. */
+  max-height: 100%;
   padding: calc(var(--sa-top) + var(--shell-gutter)) calc(var(--sa-right) + var(--shell-gutter)) var(--shell-gutter)
     calc(var(--sa-left) + var(--shell-gutter));
   @variant sm {

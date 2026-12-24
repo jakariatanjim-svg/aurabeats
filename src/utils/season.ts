@@ -26,7 +26,7 @@ const ICONS: Record<IconKey, { src: string; color: string; label: string }> = {
   winter: { src: "/icons/winter.png", color: "#38bdf8", label: "Winter" },
   "new-year": { src: "/icons/new-year.png", color: "#1e3a8a", label: "New Year" },
   "pohela-boishakh": { src: "/icons/pohela-boishakh.png", color: "#dc2626", label: "Pohela Boishakh" },
-  christmas: { src: "/icons/christmas.png", color: "#047857", label: "Christmas" },
+  christmas: { src: "/icons/christmas.png", color: "#1d4ed8", label: "Christmas" },
 };
 
 /** Month and day in Asia/Dhaka (UTC+6, no daylight saving). */

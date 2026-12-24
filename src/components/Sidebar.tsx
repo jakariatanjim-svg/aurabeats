@@ -160,7 +160,7 @@ export const Sidebar = memo(function Sidebar({
     <aside
       className={cn(
         "ab-sidebar shell-panel relative z-30 hidden h-full shrink-0 flex-col transition-[width] duration-300 md:flex",
-        collapsed ? "w-[5rem]" : "w-[17.5rem]",
+        collapsed ? "w-[5rem]" : "w-[clamp(13rem,20vw,17.5rem)]",
       )}
     >
       <div className={cn("relative flex items-center pt-6 pb-4", collapsed ? "justify-center px-0" : "justify-between px-5")}>
