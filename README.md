@@ -126,7 +126,7 @@ Everything personal — favourites, playlists, history and followed channels —
 <br/>
 
 - If Android asks, allow installs from your browser or file manager for this one install.
-- To update, open **Settings → App → Check App Update** in the app, or install the newest APK over the old one. Your favourites and settings are kept.
+- The app checks for new versions when you open it; you can also use **Settings → App → Check for updates**, or install the newest APK over the old one. Your favourites and settings are kept.
 
 </details>
 
