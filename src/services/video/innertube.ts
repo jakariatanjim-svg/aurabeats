@@ -334,20 +334,50 @@ export async function fetchCaptionText(url: string): Promise<string> {
 
 /* --------------------------- WEB client (no sign-in) --------------------- */
 
-const WEB_ANON = { clientName: "WEB", clientVersion: "2.20261020.01.00", hl: "en" };
+// YouTube retires WEB client versions without notice (400 "Precondition
+// check failed"), so read the current version from a live watch page once a
+// day instead of relying on a hardcoded string.
+let webVersion = "2.20240111.09.00";
+let webVersionAt = 0;
+async function refreshWebVersion(force = false): Promise<string> {
+  if (!force && Date.now() - webVersionAt < 24 * 60 * 60 * 1000) return webVersion;
+  try {
+    const html = isNative
+      ? await http<string>("https://www.youtube.com/", { timeout: 6000, headers: { "User-Agent": DEVICE_UA } }, "text")
+      : await viaExtension("https://www.youtube.com/", "GET");
+    const m = html.match(/INNERTUBE_CLIENT_VERSION"\s*:\s*"([^"]+)"/) || html.match(/"clientVersion"\s*:\s*"([^"]+)"/);
+    if (m && /^2\.\d{8}\./.test(m[1])) {
+      webVersion = m[1];
+      webVersionAt = Date.now();
+    }
+  } catch { /* keep last known version */ }
+  return webVersion;
+}
 
-/**
- * A WEB InnerTube call without an account (watch-page extras, comments,
- * Shorts): the app asks directly, the website goes through the extension.
- */
+/** A WEB InnerTube call without an account (watch-page extras, comments, Shorts). */
 export async function webAnon<T = unknown>(endpoint: string, body: Record<string, unknown>): Promise<T> {
   if (!deviceExtractionAvailable()) throw new Error("needs the app or the AuraBeats extension");
   const vd = await visitorData();
-  const full = { context: { client: { ...WEB_ANON, gl: guessRegion(), visitorData: vd } }, ...body };
   const url = `https://www.youtube.com/youtubei/v1/${endpoint}?prettyPrint=false`;
-  const headers = { "X-YouTube-Client-Name": "1", "X-YouTube-Client-Version": WEB_ANON.clientVersion, "X-Goog-Visitor-Id": vd };
-  if (isNative) {
-    return http<T>(url, { method: "POST", timeout: 12000, headers: { ...headers, Origin: "https://www.youtube.com" }, body: full });
+  const call = async (version: string) => {
+    const full = {
+      context: { client: { clientName: "WEB", clientVersion: version, hl: "en", gl: guessRegion(), visitorData: vd } },
+      ...body,
+    };
+    const headers = { "X-YouTube-Client-Name": "1", "X-YouTube-Client-Version": version, "X-Goog-Visitor-Id": vd };
+    if (isNative) {
+      return http<T>(url, { method: "POST", timeout: 12000, headers: { ...headers, Origin: "https://www.youtube.com" }, body: full });
+    }
+    return JSON.parse(await viaExtension(url, "POST", full, headers)) as T;
+  };
+  const version = await refreshWebVersion();
+  try {
+    return await call(version);
+  } catch (e) {
+    if (e instanceof Error && /\b400\b|precondition/i.test(e.message)) {
+      const next = await refreshWebVersion(true);
+      if (next !== version) return call(next);
+    }
+    throw e;
   }
-  return JSON.parse(await viaExtension(url, "POST", full, headers)) as T;
 }

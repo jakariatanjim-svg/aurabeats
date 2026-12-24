@@ -34,10 +34,11 @@ export interface HttpOptions {
   signal?: AbortSignal;
 }
 
-// corsproxy.io now answers 401 (API key required) and allorigins often hangs,
-// so proxies are opt-in ("only") with a short timeout — never an automatic
-// fallback that makes a dead server cost 10+ seconds.
-const CORS_PROXIES = [(u: string) => `https://api.allorigins.win/raw?url=${encodeURIComponent(u)}`];
+// Keyless public CORS proxies are dead in 2026 (corsproxy.io 401, allorigins
+// 408/522 with stale CORS origins). Never put one in the request path — a dead
+// proxy adds 5–20 s to every feed load. `viaProxy` is kept as a no-op so old
+// call sites still fetch the URL directly.
+const CORS_PROXIES: ((u: string) => string)[] = [];
 
 function withTimeout(ms: number, outer?: AbortSignal) {
   const ctrl = new AbortController();
@@ -92,25 +93,19 @@ async function browserFetch(url: string, o: HttpOptions, as: "json" | "text"): P
   }
 }
 
-/**
- * GET/POST and parse. `viaProxy` allows a CORS-proxy fallback in browsers —
- * only ever used for metadata (JSON / RSS), never for video streams.
- */
+/** GET/POST and parse, with no dead public CORS proxy in the path. */
 export async function http<T = unknown>(
   url: string,
   o: HttpOptions = {},
   as: "json" | "text" = "json",
-  viaProxy: "never" | "fallback" | "only" = "never",
 ): Promise<T> {
   if (isNative) return (await nativeRequest(url, o, as)) as T;
-  if (viaProxy !== "only") {
-    try {
-      return (await browserFetch(url, o, as)) as T;
-    } catch (err) {
-      if (viaProxy === "never" || (o.method ?? "GET") !== "GET" || o.signal?.aborted) throw err;
-    }
+  try {
+    return (await browserFetch(url, o, as)) as T;
+  } catch (err) {
+    if (!CORS_PROXIES.length || (o.method ?? "GET") !== "GET" || o.signal?.aborted) throw err;
   }
-  let lastErr: unknown = new Error("no proxy");
+  let lastErr: unknown = new Error("no working CORS proxy");
   for (const proxy of CORS_PROXIES) {
     try {
       return (await browserFetch(proxy(url), { ...o, timeout: Math.min(o.timeout ?? 5000, 5000) }, as)) as T;
