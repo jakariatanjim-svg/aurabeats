@@ -14,17 +14,20 @@ import { cn } from "@/utils/cn";
 import { gradientFrom, initials } from "@/utils/format";
 import { usePlayer } from "@/hooks/usePlayer";
 import { clamp } from "@/utils/format";
+import { useSeason } from "@/utils/season";
 import { UndoToast } from "@/components/UndoToast";
 
-/* ---- Brand waveform icon (synced with public/icon-512.png: small-tall-tall-small) ---- */
+/* ---- Season-aware brand mark (generated PNG + matching waveform fallback) ---- */
 export function WaveformLogo({ className }: { className?: string }) {
+  const { iconSrc } = useSeason();
   return (
-    <svg viewBox="0 0 28 28" fill="none" className={className}>
-      <rect x="4"   y="11"  width="3.2" height="8"   rx="1.6" fill="currentColor" />
-      <rect x="9.5"  y="6"   width="3.2" height="16"  rx="1.6" fill="currentColor" />
-      <rect x="15"   y="6"   width="3.2" height="16"  rx="1.6" fill="currentColor" />
-      <rect x="20.5" y="11"  width="3.2" height="8"   rx="1.6" fill="currentColor" />
-    </svg>
+    <img
+      src={iconSrc}
+      alt=""
+      aria-hidden="true"
+      className={cn("object-cover", className)}
+      draggable={false}
+    />
   );
 }
 
@@ -136,7 +139,7 @@ export function Button({
       type="button"
       className={cn(
         "focus-ring inline-flex items-center justify-center gap-2 rounded-full px-4 py-2 text-sm font-semibold transition-colors duration-200 active:scale-[0.97] disabled:opacity-40",
-        variant === "solid" && "ab-btn-solid bg-accent text-white hover:brightness-110 glow-soft shadow-[0_14px_34px_-18px_var(--glow)]",
+        variant === "solid" && "ab-btn-solid ab-frozen bg-accent text-white hover:brightness-110 glow-soft shadow-[0_14px_34px_-18px_var(--glow)]",
         variant === "outline" && "ab-btn-outline glass-inset border border-line bg-ink/[0.03] text-ink hover:border-accent hover:text-accent",
         variant === "ghost" && "text-ink2 hover:bg-ink/[0.08] hover:text-ink",
         className,

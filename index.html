@@ -111,6 +111,31 @@
       </div>
       <span class="app-loading-text">AuraBeats</span>
     </div>
+    <!-- Season/event skin before the first paint (Bangladesh time, UTC+6). -->
+    <script>
+      (function () {
+        var d = new Date(Date.now() + 216e5), m = d.getUTCMonth() + 1, day = d.getUTCDate();
+        var s = m >= 3 && m <= 9 ? "summer" : "winter", e = "none";
+        if (m === 1 && day === 1) e = "new-year";
+        else if (m === 4 && day === 14) e = "pohela-boishakh";
+        else if (m === 12 && day === 25) e = "christmas";
+        var k = e === "none" ? s : e, src = "/icons/" + k + ".png";
+        var r = document.documentElement;
+        r.dataset.season = s; r.dataset.event = e; r.dataset.icon = k;
+        document.querySelectorAll('link[rel="icon"][type="image/png"], link[rel="apple-touch-icon"]')
+          .forEach(function (el) { el.setAttribute("href", src); });
+        var tile = document.querySelector('meta[name="msapplication-TileImage"]');
+        if (tile) tile.setAttribute("content", src);
+        var theme = document.querySelector('meta[name="theme-color"]');
+        if (theme) theme.setAttribute("content", k === "summer" ? "#f59e0b" : k === "christmas" ? "#047857" : k === "new-year" ? "#1e3a8a" : k === "pohela-boishakh" ? "#dc2626" : "#38bdf8");
+        var logo = document.querySelector(".app-logo");
+        if (logo) {
+          logo.style.backgroundImage = 'url("' + src + '")';
+          logo.style.backgroundSize = "cover";
+          if (logo.firstElementChild) logo.firstElementChild.style.display = "none";
+        }
+      })();
+    </script>
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>

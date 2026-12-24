@@ -3,6 +3,7 @@ import { createRoot } from "react-dom/client";
 import "./index.css";
 import App from "./App";
 import { installRipple } from "./utils/ripple";
+import { refresh } from "./utils/season";
 
 // Hide splash immediately before first React paint
 const splash = document.getElementById("app-loading");
@@ -14,6 +15,9 @@ if (splash) {
 
 // Material UI theme core: touch ripple (no-op while another core is active).
 installRipple();
+
+// Automatic season / event skin and generated app icon, kept in sync at midnight.
+refresh();
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>

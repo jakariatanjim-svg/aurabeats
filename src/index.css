@@ -1,5 +1,6 @@
 @import "tailwindcss";
 
+@import "./themes/seasons.css";
 /* ==========================================================================
    AuraBeats — Theme Engine
    Two looks, each in its own sheet under src/themes/ (only the active one
