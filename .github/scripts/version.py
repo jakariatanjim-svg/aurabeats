@@ -1,12 +1,12 @@
 """Version rules shared by every workflow (see the header of each workflow).
 
-Formats:
-  one dot  X.Y    minor 0-9:            4.7 -> 4.8 -> 4.9 -> 5.0
-  two dots X.Y.Z  minor and patch 0-9:  1.0.9 -> 1.1.0, 1.9.9 -> 2.0.0
-Two dots are used only after a two-dot override (e.g. 4.8.0); a one-dot
-override (e.g. 5.0) switches back. The baseline for the next version is the
-release marked Latest (its value AND its format), so an override always
-becomes the baseline of the next run.
+Format:
+  every version is X.Y.Z, minor and patch 0-9:  5.0.9 -> 5.1.0, 5.9.9 -> 6.0.0
+  never a ".10". Older two-part tags (v4.0 - v5.0 of the first era) are read
+  as X.Y.0 so versions keep comparing across the change; every version this
+  pipeline writes carries three numbers.
+The baseline for the next version is the release marked Latest, so an
+override always becomes the baseline of the next run.
 
 Commands (results go to $GITHUB_OUTPUT as version=, tag=, code=):
   next   <tags-file> [<latest-tag>]   primary: next version (env VERSION_OVERRIDE)
@@ -19,7 +19,11 @@ import re
 import subprocess
 import sys
 
-VERSION_RE = re.compile(r"v?(\d+)\.(\d)(?:\.(\d))?")
+# v5.1.0 — the only format this pipeline writes. Major may grow past nine;
+# minor and patch are single digits 0-9, never ".10".
+LONG_RE = re.compile(r"v?(\d+)\.(\d)\.(\d)")
+# Older two-part tags (v5.0) read as X.Y.0 for comparison only.
+SHORT_RE = re.compile(r"v?(\d+)\.(\d+)")
 
 
 def fail(message):
@@ -28,28 +32,33 @@ def fail(message):
 
 
 def parse(tag):
-    """(major, minor, patch, long) or None for tags without a valid version."""
-    m = VERSION_RE.fullmatch((tag or "").strip())
-    if not m:
-        return None
-    return (int(m.group(1)), int(m.group(2)), int(m.group(3) or 0), m.group(3) is not None)
+    """(major, minor, patch) or None for tags without a valid version."""
+    tag = (tag or "").strip()
+    m = LONG_RE.fullmatch(tag)
+    if m:
+        return (int(m.group(1)), int(m.group(2)), int(m.group(3)))
+    m = SHORT_RE.fullmatch(tag)
+    if m:
+        return (int(m.group(1)), int(m.group(2)), 0)
+    return None
 
 
 def text(v):
-    return "%d.%d.%d" % v[:3] if v[3] else "%d.%d" % v[:2]
+    # Every version this pipeline writes carries three numbers.
+    return "%d.%d.%d" % v
 
 
 def key(v):
-    return v[:3]  # numeric comparison, one-dot X.Y counts as X.Y.0
+    return v  # segments compare as numbers, never as strings
 
 
 def step(v):
-    major, minor, patch, long = v
-    if long:
-        if patch < 9:
-            return (major, minor, patch + 1, True)
-        return (major, minor + 1, 0, True) if minor < 9 else (major + 1, 0, 0, True)
-    return (major, minor + 1, 0, False) if minor < 9 else (major + 1, 0, 0, False)
+    major, minor, patch = v
+    if patch < 9:
+        return (major, minor, patch + 1)
+    if minor < 9:
+        return (major, minor + 1, 0)
+    return (major + 1, 0, 0)
 
 
 def read_tags(path):
@@ -74,16 +83,19 @@ def next_version(tags_path, latest_tag, override):
     raw, valid = read_tags(tags_path)
     highest = max(valid, key=key) if valid else None
     if override:
-        v = parse(override if "." in override else override + ".0")
-        if not v:
-            fail("Version override '%s' must look like 3, 1.4 (one dot) or 1.4.0 (two dots), each digit after a dot 0-9." % override)
+        m = LONG_RE.fullmatch(override.strip())
+        if not m:
+            fail("Version override '%s' must be three numbers like 5.1.0, with minor and patch each 0-9." % override.strip())
+        v = (int(m.group(1)), int(m.group(2)), int(m.group(3)))
         if highest and key(v) < key(highest):
             print("::warning::v%s is lower than the highest existing version v%s. It still becomes the Latest release and the baseline of the next run." % (text(v), text(highest)))
         if taken(v, raw):
             fail("Tag v%s already exists. Leave the override empty to auto-advance, or choose a free version." % text(v))
         return v
+    # The release marked Latest is the active baseline; when its tag carries
+    # no valid version, the highest valid tag stands in.
     base = parse(latest_tag) or highest
-    v = step(base) if base else (1, 0, 0, False)
+    v = step(base) if base else (1, 0, 0)
     while taken(v, raw):  # never reuse an existing tag
         v = step(v)
     return v
@@ -99,8 +111,9 @@ def output(**values):
 
 
 def code(v):
-    # Android versionCode: rises across X.Y and X.Y.Z (4.7 = 470, 4.8.1 = 481).
-    return v[0] * 100 + v[1] * 10 + v[2]
+    # Android versionCode: major*10000 + minor*100 + patch. It only ever
+    # rises, so Android never refuses an update as a downgrade.
+    return v[0] * 10000 + v[1] * 100 + v[2]
 
 
 def main():
@@ -119,7 +132,7 @@ def main():
             fail("No release exists yet. Run \"Website — Release (Primary)\" first.")
         v = parse(args[0])
         if not v:
-            fail("Latest release tag '%s' carries no valid version (vX.Y or vX.Y.Z). Run \"Website — Release (Primary)\" first." % args[0])
+            fail("Latest release tag '%s' carries no valid version (vX.Y.Z). Run \"Website — Release (Primary)\" first." % args[0])
     elif cmd == "label-latest":
         v = parse(args[1]) or next_version(args[0], "", "")
     else:
