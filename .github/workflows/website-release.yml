@@ -1,19 +1,19 @@
 # Website release pipeline. Computes the next version, builds the site, creates
 # the tag and the GitHub Release, and attaches the web bundle.
-# Versions are minted here only; "APK — Release" fills the release afterwards.
+# Versions are minted here only; "Android — Release" fills the release afterwards.
 #
-# Version scheme (.github/scripts/version.py): one dot 1.0 -> 1.1 -> ... -> 1.9
-# -> 2.0. A two-dot override (e.g. 4.8.0) switches to X.Y.Z, minor and patch
-# 0-9 (1.0.9 -> 1.1.0, 1.9.9 -> 2.0.0); a one-dot override switches back. The
-# next version is one step after the release marked Latest, so an override
-# (an ordinary tag + the Latest release) becomes the next run's baseline.
+# Version scheme (.github/scripts/version.py): every version is X.Y.Z with
+# minor and patch 0-9 (5.0.9 -> 5.1.0, 5.9.9 -> 6.0.0, never a ".10"). Older
+# two-part tags count as X.Y.0 for comparison. The next version is one step
+# after the release marked Latest, so an override (an ordinary tag + the
+# Latest release) becomes the next run's baseline.
 name: "Website — Release (Primary)"
 
 on:
   workflow_dispatch:
     inputs:
       version:
-        description: "Version override: 3 or 1.4 (one dot), or 1.4.0 to switch to two dots. Leave empty for the next automatic version."
+        description: "Version override as three numbers, e.g. 5.1.0 (minor and patch 0-9). Leave empty for the next automatic version."
         required: false
         default: ""
         type: string
