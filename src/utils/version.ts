@@ -1,40 +1,35 @@
 /**
  * Version handling for the release pipeline and the in-app updater.
  *
- * Versions are `MAJOR.MINOR` (one dot) where the minor only ever runs 0-9:
- * 1.0 -> 1.1 -> ... -> 1.9 -> 2.0. A two-dot version override (e.g. 4.8.0)
- * switches the releases to `MAJOR.MINOR.PATCH`, where minor and patch both
- * run 0-9 (1.0.9 -> 1.1.0, 1.9.9 -> 2.0.0) until a one-dot override switches
- * back. Each "Website — Release (Primary)" run mints exactly one version.
+ * Every published version is three numbers, `MAJOR.MINOR.PATCH`, where the
+ * minor and the patch each only ever run 0-9 and carry over: 5.0.9 -> 5.1.0,
+ * 5.9.9 -> 6.0.0, never a ".10". Older two-part tags (v4.0 – v5.0) are read
+ * as X.Y.0 so versions keep comparing across the change; nothing writes a
+ * two-part version any more.
  *
- * Everything is compared numerically — never as a string — because "1.10" would
- * otherwise sort before "1.9" and a device would be told to downgrade.
+ * Everything is compared numerically — never as a string — because "1.10"
+ * would otherwise sort before "1.9" and a device would be told to downgrade.
  */
 
 export interface Version {
   major: number;
   minor: number;
-  /** 0 for one-dot versions */
   patch: number;
-  /** written with two dots (X.Y.Z) */
-  long: boolean;
 }
 
 const make = (m: RegExpMatchArray): Version => ({
   major: Number(m[1]),
   minor: Number(m[2]),
   patch: Number(m[3] ?? 0),
-  long: m[3] != null,
 });
 
 /**
- * Reads a version out of anything the release feed hands us: `v1.4`, `1.4`,
- * `v1.4.2`, `aurabeats — v1.4`.
+ * Reads a version out of anything the release feed hands us: `v5.1.0`,
+ * `5.1.0`, `v5.1` (read as 5.1.0), `aurabeats — v5.1.0`.
  *
- * Deliberately strict about tags that carry no version at all — the legacy
- * `2026.10.15-1` date stamps must return null, not `2026.10`. A loose match
- * there would look "newer" than every real release and the app would offer a
- * downgrade forever.
+ * Deliberately strict about tags that carry no version at all — date-stamp
+ * tags must return null. A loose match there would look "newer" than every
+ * real release and the app would offer a downgrade forever.
  */
 export function parseVersion(input: string | null | undefined): Version | null {
   if (!input) return null;
@@ -58,12 +53,14 @@ export function compareVersions(a: Version, b: Version): number {
   return a.patch - b.patch;
 }
 
+/** Versions are always written with three numbers. */
 export function formatVersion(version: Version): string {
-  return version.long ? `${version.major}.${version.minor}.${version.patch}` : `${version.major}.${version.minor}`;
+  return `${version.major}.${version.minor}.${version.patch}`;
 }
 
-/** `MAJOR * 100 + MINOR * 10 + PATCH` — the Android versionCode the APK
- *  workflows stamp; it keeps rising across one-dot and two-dot versions. */
+/** `MAJOR * 10000 + MINOR * 100 + PATCH` — the Android versionCode the
+ *  release workflow stamps. It only ever rises, so Android never refuses
+ *  an update as a downgrade: 5.0.0 = 50000, 5.0.1 = 50001, 5.1.0 = 50100. */
 export function versionCode(version: Version): number {
-  return version.major * 100 + version.minor * 10 + version.patch;
+  return version.major * 10000 + version.minor * 100 + version.patch;
 }
