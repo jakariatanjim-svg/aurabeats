@@ -1,35 +1,35 @@
-import { storage } from "@/utils/storage";
 import { compareVersions, formatVersion, parseVersion, type Version } from "@/utils/version";
 
 /**
  * In-app update plumbing for the installed Android app.
  *
- * Routine checks read `https://github.com/OWNER/REPO/releases.atom` — no token,
- * no REST API, so checks do not eat into GitHub's unauthenticated API limit.
- * The GitHub REST API is called only when the feed shows a version strictly
- * newer than the one baked into this build, to find this platform's asset;
- * that asset is cached on the device and reused for the same release.
+ * Everything reads `https://github.com/OWNER/REPO/releases.atom` — no token,
+ * no REST API, so a check never eats into GitHub's unauthenticated API limit
+ * (that quota is shared by every router and carrier NAT on the public IP).
+ * The download link is built from the feed's tag plus the file name this
+ * project's own workflow guarantees, and probed with a lightweight request;
+ * nothing is ever looked up through an API.
  *
  * Automatic checks run on app open and when the home screen is shown, at most
  * once a minute within a run, and stay silent on network errors. The manual
  * "Check for updates" button fetches the feed right away.
+ *
+ * Update sources — baked into the build, never fetched at runtime:
+ *
+ * | Project            | Where to look                                          | Pattern to match                          | Version |
+ * | ------------------ | ------------------------------------------------------ | ----------------------------------------- | ------- |
+ * | AuraBeats (this app) | github.com/jakariatanjim-svg/aurabeats/releases.atom | `aurabeats-<version>.apk`, legacy `AuraBeats-<X.Y>.apk` | latest |
  */
 
 export const GITHUB_REPO = "jakariatanjim-svg/aurabeats";
 
 const RELEASE_FEED_URL = `https://github.com/${GITHUB_REPO}/releases.atom`;
-const RELEASE_TAG_API = `https://api.github.com/repos/${GITHUB_REPO}/releases/tags`;
+const RELEASE_DOWNLOAD_URL = `https://github.com/${GITHUB_REPO}/releases/download`;
 const FEED_MIN_INTERVAL_MS = 60_000;
-const ASSET_CACHE_PREFIX = "update:asset:";
-
-/**
- * Forgiving Android package pattern: matches `aurabeats-1.4.apk` (current
- * naming), `AuraBeats-1.4.apk` / `AuraBeats.apk` (older releases) and any
- * case or separator variation, while ignoring web bundles and other assets.
- */
-const APK_ASSET_PATTERN = /^aurabeats(?:[-_.][\w.-]*)?\.apk$/i;
-const APK_CONTENT_TYPE = "application/vnd.android.package-archive";
 const APK_FILE_NAME = "AuraBeats-update.apk";
+/** FileTransfer may leave a half-written download behind under this name. */
+const APK_PARTIAL_NAME = `${APK_FILE_NAME}.part`;
+const APK_CONTENT_TYPE = "application/vnd.android.package-archive";
 
 /** Version of the bundle running right now, baked in at build time. */
 export const APP_VERSION: string = (() => {
@@ -53,7 +53,6 @@ export interface LatestRelease {
   tag: string;
   version: Version | null;
   apkUrl: string | null;
-  apkBytes: number;
 }
 
 export type UpdateStatus =
@@ -71,35 +70,57 @@ export interface UpdateCheck {
   release: LatestRelease;
 }
 
-interface ReleaseAsset {
-  name?: string;
-  browser_download_url?: string;
-  size?: number;
-}
-
 interface FeedRelease {
   tag: string;
   version: Version;
 }
 
-interface AssetInfo {
-  apkUrl: string | null;
-  apkBytes: number;
-}
-
 let lastFeedFetchAt = 0;
 let lastCheck: UpdateCheck | null = null;
 
-/** Finds the Android package in a release, tolerating older asset names. */
-function findApkAsset(assets: ReleaseAsset[]): ReleaseAsset | undefined {
-  return assets.find((asset) => typeof asset?.name === "string" && APK_ASSET_PATTERN.test(asset.name));
+/**
+ * The exact links this project's release workflow guarantees, oldest naming
+ * first as fallbacks so restored old releases keep working. Never guessed
+ * for a project this app does not control.
+ */
+function apkCandidateUrls(tag: string, version: Version): string[] {
+  const base = `${RELEASE_DOWNLOAD_URL}/${encodeURIComponent(tag)}`;
+  const full = formatVersion(version);
+  const legacy = `${version.major}.${version.minor}`;
+  const names = [
+    `aurabeats-${full}.apk`,
+    `aurabeats-${legacy}.apk`,
+    `AuraBeats-${legacy}.apk`,
+  ];
+  return [...new Set(names)].map((name) => `${base}/${name}`);
 }
 
 /**
- * Reads the newest versioned entry from the releases Atom feed.
- * Entries are newest-first; tags without a valid version (date stamps and
- * similar legacy tags) are ignored so they can never look "newer".
+ * "Is the package attached yet?" — without any API call. The built link
+ * answers when the file is there and 404s when it is not. Anything else
+ * (403, 429, a server error, no connection) throws: it means "not known
+ * yet", never "missing", so the next check tries again and an update can
+ * never stay stuck as preparing. Preparing is only ever shown when the
+ * release really has no package.
  */
+async function probeApkUrl(tag: string, version: Version): Promise<string | null> {
+  let undecided = false;
+  for (const url of apkCandidateUrls(tag, version)) {
+    try {
+      const response = await fetch(url, { method: "HEAD", cache: "no-store" });
+      if (response.ok) return url;
+      if (response.status !== 404) undecided = true;
+    } catch {
+      undecided = true;
+    }
+  }
+  if (undecided) throw new Error("update probe undecided");
+  return null;
+}
+
+/** Reads the newest versioned entry from the releases Atom feed.
+ * Entries are newest-first; tags without a valid version (date stamps and
+ * similar legacy tags) are ignored so they can never look "newer". */
 export function parseReleaseFeed(xml: string): FeedRelease | null {
   if (typeof DOMParser === "undefined") return null;
   const doc = new DOMParser().parseFromString(xml, "application/xml");
@@ -133,26 +154,7 @@ async function fetchFeedRelease(): Promise<FeedRelease | null> {
   return parseReleaseFeed(await response.text());
 }
 
-/** Resolves this platform's asset for a specific tag through the REST API. */
-async function fetchReleaseAsset(tag: string): Promise<AssetInfo | null> {
-  const response = await fetch(`${RELEASE_TAG_API}/${encodeURIComponent(tag)}`, {
-    headers: { Accept: "application/vnd.github+json" },
-    cache: "no-store",
-  });
-  if (!response.ok) return null;
-
-  const data = (await response.json()) as { assets?: ReleaseAsset[] };
-  const apk = findApkAsset(Array.isArray(data.assets) ? data.assets : []);
-  return { apkUrl: apk?.browser_download_url || null, apkBytes: Number(apk?.size ?? 0) };
-}
-
-function loadCachedAsset(tag: string): AssetInfo | null {
-  const cached = storage.get<AssetInfo | null>(ASSET_CACHE_PREFIX + tag, null);
-  return cached && typeof cached === "object" && "apkUrl" in cached ? cached : null;
-}
-
-/** Decides what to do with a release whose version came from the feed. */
-export function evaluateRelease(release: LatestRelease): UpdateStatus {
+function evaluateRelease(release: LatestRelease): UpdateStatus {
   const installed = parseVersion(APP_VERSION);
   if (!installed || !release.version) return "unknown";
   if (compareVersions(release.version, installed) <= 0) return "current";
@@ -160,9 +162,26 @@ export function evaluateRelease(release: LatestRelease): UpdateStatus {
 }
 
 /**
- * One check: feed for the version, REST API only for a newer release's asset.
- * `manual: true` fetches the feed immediately; automatic checks are limited to
- * one feed fetch per minute within this run.
+ * Clears this app's own downloaded package and any half-written partial
+ * from the app's private cache — never anything belonging to anything else.
+ */
+async function removeLeftoverUpdateFiles(): Promise<void> {
+  try {
+    const { Filesystem, Directory } = await import("@capacitor/filesystem");
+    await Promise.all([
+      Filesystem.deleteFile({ directory: Directory.Data, path: APK_FILE_NAME }),
+      Filesystem.deleteFile({ directory: Directory.Data, path: APK_PARTIAL_NAME }),
+    ]);
+  } catch {
+    // Nothing to clean, or no filesystem plugin (website) — either is fine.
+  }
+}
+
+/**
+ * One check: the feed for the version, then a probe of the built download
+ * link for a strictly newer release. `manual: true` fetches the feed
+ * immediately; automatic checks are limited to one feed fetch per minute
+ * within this run.
  */
 export async function checkForUpdate(options?: { manual?: boolean }): Promise<UpdateCheck | null> {
   const now = Date.now();
@@ -178,20 +197,17 @@ export async function checkForUpdate(options?: { manual?: boolean }): Promise<Up
   }
   if (!feed) {
     lastCheck = null;
-    return null;
+    return lastCheck;
   }
 
   const installed = parseVersion(APP_VERSION);
-  const release: LatestRelease = {
-    tag: feed.tag,
-    version: feed.version,
-    apkUrl: null,
-    apkBytes: 0,
-  };
+  const release: LatestRelease = { tag: feed.tag, version: feed.version, apkUrl: null };
 
-  // Equal or older: done, without ever touching the REST API.
+  // Equal or older: done. The leftover package (if any) has served its
+  // purpose, so this app's own copy and any partial file are cleared.
   if (installed && compareVersions(feed.version, installed) <= 0) {
     lastCheck = { status: "current", release };
+    void removeLeftoverUpdateFiles();
     return lastCheck;
   }
   if (!installed) {
@@ -199,29 +215,21 @@ export async function checkForUpdate(options?: { manual?: boolean }): Promise<Up
     return lastCheck;
   }
 
-  // Strictly newer: find our asset. Reuse the on-device result when present.
-  let asset = loadCachedAsset(feed.tag);
-  if (!asset) {
-    try {
-      asset = await fetchReleaseAsset(feed.tag);
-    } catch {
-      asset = null;
-    }
-    if (asset?.apkUrl) storage.set(ASSET_CACHE_PREFIX + feed.tag, asset);
-  }
-  if (!asset) {
-    // Feed or API unreachable (offline, 403/429): no verdict to show.
+  // Strictly newer: is this release's package on the release yet?
+  try {
+    release.apkUrl = await probeApkUrl(feed.tag, feed.version);
+  } catch {
+    // Feed reachable but the link could not be decided (offline mid-probe,
+    // 403/429): no verdict this time — retried on the next check.
     lastCheck = null;
-    return null;
+    return lastCheck;
   }
 
-  release.apkUrl = asset.apkUrl;
-  release.apkBytes = asset.apkBytes;
   lastCheck = { status: evaluateRelease(release), release };
   return lastCheck;
 }
 
-/** Human-facing version strings, e.g. "v1.4" / "unknown". */
+/** Human-facing version strings, e.g. "v5.1.0" / "unknown". */
 export function installedVersionLabel(): string {
   const parsed = parseVersion(APP_VERSION);
   return parsed ? `v${formatVersion(parsed)}` : "unknown";
@@ -236,8 +244,8 @@ export function releaseVersionLabel(release: LatestRelease): string {
  * to the system package installer — no browser hop, no notification shade.
  *
  * Requires REQUEST_INSTALL_PACKAGES in the Android manifest (declared by the
- * APK workflows) and a stable signing key (GitHub Secrets), otherwise Android
- * refuses to install over the running build.
+ * release workflow) and a stable signing key (GitHub Secrets), otherwise
+ * Android refuses to install over the running build.
  */
 export async function downloadAndInstallApk(
   url: string,
@@ -251,8 +259,10 @@ export async function downloadAndInstallApk(
 
   // Never hand a half-finished APK from an earlier attempt to the installer.
   await Filesystem.deleteFile({ directory: Directory.Data, path: APK_FILE_NAME }).catch(() => {});
+  await Filesystem.deleteFile({ directory: Directory.Data, path: APK_PARTIAL_NAME }).catch(() => {});
   const target = await Filesystem.getUri({ directory: Directory.Data, path: APK_FILE_NAME });
 
+  // Progress comes from the transfer's own Content-Length, never an API.
   const listener = await FileTransfer.addListener("progress", (progress) => {
     if (progress && progress.contentLength > 0) {
       onProgress?.(Math.max(0, Math.min(1, progress.bytes / progress.contentLength)));

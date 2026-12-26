@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useRef, useSyncExternalStore } from "react";
 import type { ToastMessage } from "@/types";
-import { formatBytes } from "@/utils/format";
 import { confirmAction } from "@/components/Confirm";
 import {
   checkForUpdate,
@@ -111,27 +110,31 @@ async function startUpdate(toast: Toast): Promise<void> {
     toast(`${published} is preparing — try again shortly`, "info");
     return;
   }
-  if (!result.release.apkUrl) {
-    toast(`No Android package for ${published} yet`, "info");
+  if (result.status === "unknown") {
+    // Versions could not be compared, so no update is offered: an update is
+    // only ever offered when the release is strictly newer than installed.
+    toast(`Cannot compare versions (installed ${installed}, published ${published})`, "info");
     return;
   }
 
-  const question =
-    result.status === "unknown"
-      ? `Cannot compare versions (installed ${installed}, published ${published}). Download it anyway?`
-      : `Update AuraBeats ${installed} → ${published}? It downloads inside the app and opens the installer when it finishes.`;
+  // Only "available" reaches this point, and it always carries the package
+  // link — this line just narrows the type for the download below.
+  const apkUrl = result.release.apkUrl;
+  if (!apkUrl) return;
+
+  const question = `Update AuraBeats ${installed} → ${published}? It downloads inside the app and opens the installer when it finishes.`;
   if (!(await confirmAction({ title: "Update AuraBeats?", message: question, confirmLabel: "Update", always: true, tone: "normal" }))) return;
 
   patch({ downloading: true, progress: 0 });
   try {
-    await downloadAndInstallApk(result.release.apkUrl, (fraction) => {
+    await downloadAndInstallApk(apkUrl, (fraction) => {
       patch({ progress: fraction });
     });
     toast("Download complete — opening the installer", "success");
   } catch {
     // Last resort on devices where the in-app pipeline is blocked.
     toast("In-app download failed — opening the browser instead", "error");
-    window.open(result.release.apkUrl, "_blank");
+    window.open(apkUrl, "_blank");
   } finally {
     patch({ downloading: false, progress: null });
   }
@@ -174,9 +177,8 @@ export function useAppUpdate(enabled: boolean, toast: Toast, autoCheck = true): 
     label = `Downloading update… ${current.progress !== null ? `${Math.round(current.progress * 100)}%` : ""}`;
     hint = "Downloading inside the app — Android's installer opens by itself when it finishes.";
   } else if (current.check?.status === "available" && release) {
-    const size = formatBytes(release.apkBytes);
     label = `Update to ${published}`;
-    hint = `${installed} installed → ${published} available${size ? ` · ${size}` : ""}. Downloads inside the app, then opens the installer.`;
+    hint = `${installed} installed → ${published} available. Downloads inside the app, then opens the installer.`;
   } else if (current.check?.status === "preparing" && release) {
     label = `${published} is preparing`;
     hint = `${published} is published but its Android package is still being attached. Try again in a few minutes.`;
@@ -184,8 +186,8 @@ export function useAppUpdate(enabled: boolean, toast: Toast, autoCheck = true): 
     label = `Up to date · ${installed}`;
     hint = `${installed} is the newest release. Playlists, history and downloads stay untouched.`;
   } else if (current.check?.status === "unknown" && release) {
-    label = "Download update";
-    hint = `Installed ${installed}, published ${published} — the two could not be compared, but you can still download it.`;
+    label = "Couldn't compare versions";
+    hint = `Installed ${installed}, published ${published} — the two could not be compared, so no update is offered here. Try checking again later.`;
   }
 
   return {
