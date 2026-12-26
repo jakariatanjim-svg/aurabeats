@@ -1,10 +1,10 @@
-# APK test build. Runs on any branch, publishes nothing: no tag, no release, no
-# upload. The artifact is the signed APK itself, ready to sideload.
+# Android test build. Runs on any branch, publishes nothing: no tag, no release,
+# no upload. The artifact is the signed app package itself, ready to sideload.
 #
-# The APK is stamped with the version of the release marked "latest", or with the
-# version the next release would mint when none exists. It is a label only — this
-# workflow never advances the published sequence.
-name: "APK — Test Build"
+# The package is stamped with the version of the release marked "latest", or with
+# the version the next release would mint when none exists. It is a label only —
+# this workflow never advances the published sequence.
+name: "Android — Test Build"
 
 on: workflow_dispatch
 
@@ -17,7 +17,7 @@ permissions:
 
 jobs:
   artifact:
-    name: APK artifact (${{ github.ref_name }})
+    name: Android artifact (${{ github.ref_name }})
     runs-on: ubuntu-latest
     env:
       GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -53,6 +53,9 @@ jobs:
         with:
           distribution: temurin
           java-version: 21
+          # Capacitor generates the Gradle project in-run; this cache keeps
+          # Gradle's downloaded dependencies across runs.
+          cache: gradle
 
       - run: npm ci
       - run: npx tsc --noEmit
@@ -175,8 +178,8 @@ jobs:
           PY
 
       # versionCode must strictly increase or Android refuses the APK as a
-      # downgrade. major*100 + minor*10 + patch keeps rising across X.Y and X.Y.Z
-      # (4.7 -> 470, 4.8.0 -> 480, 4.8.1 -> 481).
+      # downgrade. major*10000 + minor*100 + patch keeps rising for every
+      # release (5.0.0 -> 50000, 5.0.1 -> 50001, 5.1.0 -> 50100).
       - name: Stamp APK version
         id: stamp
         run: |
@@ -324,7 +327,7 @@ jobs:
         if: always()
         run: |
           {
-            echo "### APK test build"
+            echo "### Android test build"
             echo ""
             echo "| | |"
             echo "| --- | --- |"
