@@ -493,7 +493,8 @@ function DockPlayer({ navigate, musicBar }: { navigate: (r: RouteKey) => void; m
       setTime(t);
       dockRefs.time = t;
       if (dur) setDuration(dur);
-      setLoaded(Number(call("getVideoLoadedFraction")) || 0);
+      const loadedFrac = Number(call("getVideoLoadedFraction")) || 0;
+      setLoaded(loadedFrac);
       setMuted(Boolean(call("isMuted")));
       const advancing = Math.abs(t - stuck.current.t) > 0.01;
       if (s === YTState.PLAYING && advancing) {
@@ -551,16 +552,14 @@ function DockPlayer({ navigate, musicBar }: { navigate: (r: RouteKey) => void; m
       // 2) Start one when the video froze with sound on: "playing" but the clock
       //    stands still, or paused by itself right after sound was switched on.
       const frozen = s === YTState.PLAYING && !advancing && !otherId;
-      // The sound was just asked for: the player is still thinking about it.
-      const settling = now - unmuteAt.current < 2500;
-      const pausedAfterUnmute =
-        !settling &&
-        (s === YTState.PAUSED || s === YTState.UNSTARTED || s === YTState.CUED) &&
-        now - unmuteAt.current < 8000 &&
-        ranWithSound.current;
-      if (!soundTest.current && !isMuted && !needsUnmuteRef.current && wantPlay.current && !errRef.current && !adRef.current) {
+      // The video is really in the player: only then can a clock that stands
+      // still mean "the sound was refused". Before that it is a slow
+      // connection, and calling it a refusal muted the video, hid the
+      // controls and started a reload that threw the download away.
+      const mediaReady = loadedFrac > 0.85;
+      if (!soundTest.current && !isMuted && !needsUnmuteRef.current && wantPlay.current && !errRef.current && !adRef.current && mediaReady) {
         const frozenFor = frozen ? (stuck.current.since ? now - stuck.current.since : 0) : 0;
-        if ((frozen && frozenFor > 1500 && !stuck.current.tested) || (pausedAfterUnmute && !advancing)) {
+        if (frozen && frozenFor > 1500 && !stuck.current.tested) {
           call("mute");
           call("playVideo");
           soundTest.current = { at: now, hadSound: ranWithSound.current };
@@ -580,7 +579,7 @@ function DockPlayer({ navigate, musicBar }: { navigate: (r: RouteKey) => void; m
         } else if (s === YTState.PLAYING) {
           if (otherId) enterAd();
           else if (!stuck.current.since) stuck.current.since = now;
-          else if (now - stuck.current.since > 2000 && !soundTest.current && (stuck.current.tested || isMuted || needsUnmuteRef.current)) enterAd();
+          else if (now - stuck.current.since > 2000 && !soundTest.current && mediaReady && (stuck.current.tested || isMuted || needsUnmuteRef.current)) enterAd();
         } else {
           stuck.current.since = 0;
           if (s !== YTState.BUFFERING && s !== YTState.PAUSED) leaveAd();
