@@ -81,6 +81,8 @@ export function EmbedShort({ id, muted, volume = 1, onState, ref }: ShortPlayerP
     let probed = false;
     let timer: ReturnType<typeof setInterval> | undefined;
     let stopAllow: (() => void) | undefined;
+    const hostEl = host.current;
+    if (!hostEl) return;
     // our own frame with the autoplay permission before it loads, so a
     // Short opened by a swipe/click starts with sound (see YouTubeDock)
     const el = createEmbedFrame(id, {
@@ -93,8 +95,8 @@ export function EmbedShort({ id, muted, volume = 1, onState, ref }: ShortPlayerP
       fs: 0,
       cc_load_policy: 0,
     });
-    host.current?.appendChild(el);
-    stopAllow = allowAutoplay(host.current);
+    hostEl.appendChild(el);
+    stopAllow = allowAutoplay(hostEl);
     loadYT()
       .then((YT) => {
         if (!alive) return;

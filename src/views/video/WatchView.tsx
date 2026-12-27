@@ -8,6 +8,8 @@ import { cn } from "@/utils/cn";
 import { formatCount, relativeTime } from "@/utils/format";
 import { usePlayer } from "@/hooks/usePlayer";
 import { useVideoLibrary, videoLibrary } from "@/hooks/useVideoLibrary";
+import { watchProgress } from "@/services/video/progress";
+import { syncAccountProgress } from "@/services/yt/progress";
 import { findInSearch, getVideo, getVideoInfo, getVideoMeta, mergeInfo, relatedFallback, relatedFor } from "@/services/video/api";
 import { videoHint } from "@/services/video/hints";
 import { takeHandoffStart } from "@/utils/watchVideo";
@@ -49,8 +51,13 @@ export function WatchView({ id, onNavigate }: { id: string; onNavigate: (r: Rout
   const [startAt, setStartAt] = useState(() => {
     const handoff = takeHandoffStart(id); // "Watch video" from the music player
     if (handoff !== null) return handoff;
-    const p = videoLibrary.positionOf(id);
     const h = videoLibrary.get().history.find((x) => x.id === id);
+    const synced = watchProgress.get(id);
+    const local = videoLibrary.positionOf(id);
+    // the account says it is finished (and that is the newer word) → start over
+    if (synced && synced.percent >= 0.98 && synced.updatedAt >= (h?.watchedAt ?? 0)) return 0;
+    // ours and the account's own bar: the further one is where we left off
+    const p = Math.max(local, watchProgress.resumeAt(id, h?.duration ?? 0));
     // resume unless it was (nearly) finished
     return h && h.duration && p > h.duration - 20 ? 0 : p > 15 ? p : 0;
   });
@@ -235,6 +242,7 @@ export function WatchView({ id, onNavigate }: { id: string; onNavigate: (r: Rout
   // countdown) and call playNext; repeat on → the player starts again.
   const onEnded = useCallback(() => {
     if (info?.title) videoLibrary.recordProgress(info, info.duration);
+    void syncAccountProgress(); // the account's own bar catches up
   }, [info]);
   const playNext = useCallback(() => {
     if (!upNext) return;

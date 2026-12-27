@@ -8,6 +8,7 @@ import { routeToPath } from "@/routes";
 import type { ChannelItem, VideoItem } from "@/services/video/types";
 import { ytImgProps } from "@/utils/ytImg";
 import { rememberVideo } from "@/services/video/hints";
+import { fraction, useWatchProgress } from "@/services/video/progress";
 import { extensionCanStream, useExtension } from "@/services/yt/extension";
 
 /** The same Google picture on its other host (yt3.ggpht.com ⇄ yt3.googleusercontent.com). */
@@ -68,6 +69,9 @@ export function Avatar({ name, src: rawSrc, channelId, className }: { name: stri
 
 function Thumb({ v, progress, className }: { v: VideoItem; progress?: number; className?: string }) {
   const [src, setSrc] = useState(v.thumbnail);
+  // how far this video was watched: ours, or the account's own bar
+  const watched = useWatchProgress(v.id);
+  const bar = progress ?? fraction(watched, v.duration);
   // PC: rest the mouse on it → a preview plays inside
   const [preview, setPreview] = useState(false);
   const timer = useRef(0);
@@ -107,9 +111,10 @@ function Thumb({ v, progress, className }: { v: VideoItem; progress?: number; cl
         </span>
       ) : null}
       {preview && <HoverPreview id={v.id} />}
-      {!preview && progress !== undefined && progress > 0 && (
+      {/* the red bar: how much of this video was watched */}
+      {!preview && bar > 0.005 && bar < 0.98 && (
         <span className="absolute inset-x-0 bottom-0 h-1 bg-white/30">
-          <span className="block h-full bg-red-600" style={{ width: `${Math.min(100, progress * 100)}%` }} />
+          <span className="block h-full bg-red-600" style={{ width: `${Math.min(100, bar * 100)}%` }} />
         </span>
       )}
     </div>

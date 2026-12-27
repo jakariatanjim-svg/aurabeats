@@ -33,6 +33,7 @@ import { dropOldAccountData } from "@/services/yt/accounts";
 import { subscribeVideoSettings } from "@/services/video/settings";
 import { shortsFull } from "@/utils/shortsFull";
 import { AmbientBackground } from "@/components/AmbientBackground";
+import { useAccountProgressSync } from "@/services/yt/progress";
 
 const HomeView = lazy(() => import("@/views/HomeView").then((m) => ({ default: m.HomeView })));
 const SearchView = lazy(() => import("@/views/SearchView").then((m) => ({ default: m.SearchView })));
@@ -218,6 +219,10 @@ function Shell() {
   useEffect(() => {
     dropOldAccountData();
   }, []);
+
+  // The account's own watch bars (the red ones YouTube keeps) stay in step
+  // with ours: a video watched on youtube.com shows the same bar here.
+  useAccountProgressSync();
 
   // App: upright on phones unless "Rotate for full screen" is on.
   useEffect(() => {

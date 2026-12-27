@@ -7,6 +7,7 @@ import { storage } from "@/utils/storage";
 import type { VideoItem } from "@/services/video/types";
 import { undoable } from "@/components/UndoToast";
 import { recordPlay } from "@/services/yt/library";
+import { watchProgress } from "@/services/video/progress";
 
 export interface FollowedChannel {
   id: string;
@@ -72,6 +73,7 @@ export const videoLibrary = {
   recordProgress(v: VideoItem, position: number) {
     const rest = state.history.filter((h) => h.id !== v.id);
     commit({ history: [{ ...slim(v), watchedAt: Date.now(), position: Math.floor(position) }, ...rest].slice(0, MAX_HISTORY) });
+    watchProgress.set(v.id, position, v.duration); // the red bar on every thumbnail
     if (position > 0) void recordPlay(v); // signed in: also your YouTube history (setting)
   },
   positionOf: (id: string) => state.history.find((h) => h.id === id)?.position ?? 0,
