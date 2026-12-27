@@ -94,12 +94,19 @@
   position: absolute;
   z-index: 2;
   inset: 0 0 auto;
-  height: 9px;
+  height: 20px;
   pointer-events: none;
-  background: url("/snow-ridge.svg") top left / 240px 9px repeat-x;
+  border-radius: inherit;
+  border-bottom-left-radius: 0;
+  border-bottom-right-radius: 0;
+  background:
+    url("/snow-ridge.svg") top left / 240px 9px repeat-x,
+    linear-gradient(180deg, rgb(255 255 255 / 0.16) 0 8px, rgb(224 242 254 / 0.2) 10px, rgb(186 230 253 / 0.1) 15px, transparent 20px);
 }
 
-/* The mini player stays slim: only a thin snow line along its top edge. The
+/* The mini player stays slim: only a thin snow line along its top edge, with
+   a short frost melt beneath it so the line reads as the frozen edge of THIS
+   panel — not a stripe floating in the air above invisible dark glass. The
    full drift cap fills its lower half with white and reads as a plain layer,
    not as frost. */
 [data-season="winter"] .ab-playerbar::after {
@@ -107,10 +114,14 @@
   position: absolute;
   z-index: 2;
   inset: 0 0 auto;
-  height: 9px;
+  height: 20px;
   pointer-events: none;
   border-radius: inherit;
-  background: url("/snow-ridge.svg") top left / 240px 9px repeat-x;
+  border-bottom-left-radius: 0;
+  border-bottom-right-radius: 0;
+  background:
+    url("/snow-ridge.svg") top left / 240px 9px repeat-x,
+    linear-gradient(180deg, rgb(255 255 255 / 0.16) 0 8px, rgb(224 242 254 / 0.2) 10px, rgb(186 230 253 / 0.1) 15px, transparent 20px);
 }
 
 [data-season="winter"] :is(.ab-sidebar, .ab-navbar, .blur-panel):not(.ab-playerbar) {
