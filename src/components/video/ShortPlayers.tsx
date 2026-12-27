@@ -176,8 +176,20 @@ export function EmbedShort({ id, muted, volume = 1, onState, ref }: ShortPlayerP
   useEffect(() => {
     const pl = p.current;
     if (!pl) return;
-    if (muted) pl.mute();
-    else pl.unMute();
+    if (muted) {
+      pl.mute();
+      return;
+    }
+    pl.unMute();
+    // the iframe may refuse sound until a touch lands in the page:
+    // keep retrying on the next gestures while sound is wanted
+    const go = () => {
+      if (!mutedRef.current) p.current?.unMute();
+    };
+    for (const t of ["pointerdown", "keydown", "touchstart"]) window.addEventListener(t, go, true);
+    return () => {
+      for (const t of ["pointerdown", "keydown", "touchstart"]) window.removeEventListener(t, go, true);
+    };
   }, [muted]);
   useEffect(() => {
     try {
@@ -191,8 +203,18 @@ export function EmbedShort({ id, muted, volume = 1, onState, ref }: ShortPlayerP
     toggle: () => {
       const pl = p.current;
       if (!pl) return;
-      if (pl.getPlayerState() === 1) pl.pauseVideo();
-      else pl.playVideo();
+      try {
+        const state = pl.getPlayerState();
+        if (state === 1) pl.pauseVideo();
+        else {
+          // ended players stay ended on a bare playVideo(): restart them
+          if (state === 0) pl.seekTo(0, true);
+          pl.playVideo();
+          if (!mutedRef.current) pl.unMute();
+        }
+      } catch {
+        /* player not ready */
+      }
     },
     pause: () => p.current?.pauseVideo(),
     seekBy: (s) => {
