@@ -5,6 +5,7 @@
 import { Fragment, useEffect, useMemo, useState, useSyncExternalStore, type ReactNode } from "react";
 import { ArrowLeft, Bookmark, Clock, ListVideo, Pin, PinOff, Play, Plus, Shuffle, ThumbsUp, UserRound, X } from "lucide-react";
 import { clearPinOpen, getPinOpen, getPins, togglePin, subscribePinOpen, subscribePins, type PinId } from "@/services/yt/pins";
+import { hidesOtherReligious, useReligiousFilter } from "@/utils/religious";
 import { useVideoLibrary } from "@/hooks/useVideoLibrary";
 import { dropYtLists, useYtPaged } from "@/hooks/useYtPaged";
 import { usePlayer } from "@/hooks/usePlayer";
@@ -117,10 +118,19 @@ function VideoList({
 /* --------------------------------- Home ---------------------------------- */
 
 export function YtHome() {
+  // Settings → Content: other faiths' recitations stay out of the home feed.
+  // Subscriptions and search never filter — they are the user's own picks.
+  const religiousFilter = useReligiousFilter();
   return (
     <div className="space-y-8">
       <ShortsRow />
-      <VideoList name="home" load={ytHome} empty="No recommendations yet" shorts />
+      <VideoList
+        name="home"
+        load={ytHome}
+        empty="No recommendations yet"
+        shorts
+        filter={religiousFilter ? (v) => !hidesOtherReligious(v.title, v.author) : undefined}
+      />
     </div>
   );
 }

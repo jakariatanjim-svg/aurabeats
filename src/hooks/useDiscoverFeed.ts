@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { buildFeedJobs, looksLikeMusic, rankPage, trackKey, type FeedJob } from "@/services/discover";
+import { hidesOtherReligious, useReligiousFilter } from "@/utils/religious";
 import type { Track } from "@/types";
 
 interface FeedState {
@@ -24,12 +25,17 @@ const MIN_NEW_PER_PAGE = 8;
  * and listening history. `exclude` holds tracks already shown elsewhere on the page.
  */
 export function useDiscoverFeed(favorites: Track[], history: Track[], exclude: Track[] = []) {
+  const religiousFilter = useReligiousFilter();
   // Only the signals that change recommendations — not every history tick.
-  // Only hearted songs shape the feed.
-  const sig = useMemo(() => favorites.slice(0, 30).map((t) => t.id).join(","), [favorites]);
+  // Only hearted songs shape the feed. The filter flag rides in the signature,
+  // so flipping the setting rebuilds the feed instead of patching it.
+  const sig = useMemo(
+    () => (religiousFilter ? "r:" : "n:") + favorites.slice(0, 30).map((t) => t.id).join(","),
+    [favorites, religiousFilter],
+  );
 
-  const signalsRef = useRef({ favorites, history });
-  signalsRef.current = { favorites, history };
+  const signalsRef = useRef({ favorites, history, religiousFilter });
+  signalsRef.current = { favorites, history, religiousFilter };
 
   const fresh = (): FeedState => {
     const { favorites: f, history: h } = signalsRef.current;
@@ -78,6 +84,9 @@ export function useDiscoverFeed(favorites: Track[], history: Track[], exclude: T
           tracks: g.tracks.filter((t) => {
             const k = trackKey(t);
             if (st.seen.has(t.id) || st.seen.has(k) || !looksLikeMusic(t)) return false;
+            // The Settings → Content filter: other faiths' recitations never
+            // surface here, and filtered items do not count towards this page.
+            if (signalsRef.current.religiousFilter && hidesOtherReligious(t.title, t.artist)) return false;
             st.seen.add(t.id);
             st.seen.add(k);
             return true;
