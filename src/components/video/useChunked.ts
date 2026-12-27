@@ -28,6 +28,7 @@ export function useChunkedSrc(
     if (!m || !can) return;
     let alive = true;
     let stop: (() => void) | null = null;
+    let retryTimer: ReturnType<typeof setTimeout> | undefined;
     const toPlain = () => {
       if (!alive) return;
       const at = m.currentTime;
@@ -37,15 +38,24 @@ export function useChunkedSrc(
       setPlainKey(key);
       o.current.onPlain?.(at, playing);
     };
-    attachChunked(m, tracks as ChunkTrack[], toPlain, () => o.current.startHint?.() ?? 0)
-      .then((s) => (alive ? (stop = s) : s()))
-      .catch(() => {
-        if (!alive) return;
-        setPlainKey(key);
-        o.current.onPlain?.(m.currentTime, false);
-      });
+    // one retry before giving up: a single failed header fetch otherwise
+    // fell back for good to two plain players (two decoders, more heat)
+    const attempt = (n: number) => {
+      attachChunked(m, tracks as ChunkTrack[], toPlain, () => o.current.startHint?.() ?? 0)
+        .then((s) => (alive ? (stop = s) : s()))
+        .catch(() => {
+          if (!alive) return;
+          if (n < 1) retryTimer = setTimeout(() => attempt(n + 1), 600);
+          else {
+            setPlainKey(key);
+            o.current.onPlain?.(m.currentTime, false);
+          }
+        });
+    };
+    attempt(0);
     return () => {
       alive = false;
+      clearTimeout(retryTimer);
       stop?.();
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps

@@ -141,10 +141,10 @@ export function EmbedShort({ id, muted, volume = 1, onState, ref }: ShortPlayerP
               p.current.mute();
               p.current.playVideo();
               const unmute = () => {
-                for (const t of ["pointerdown", "keydown"]) window.removeEventListener(t, unmute, true);
+                for (const t of ["pointerdown", "keydown", "wheel", "touchstart"]) window.removeEventListener(t, unmute, true);
                 if (alive && !mutedRef.current) p.current?.unMute();
               };
-              for (const t of ["pointerdown", "keydown"]) window.addEventListener(t, unmute, true);
+              for (const t of ["pointerdown", "keydown", "wheel", "touchstart"]) window.addEventListener(t, unmute, true);
             },
             onApiChange: () => {
               try {
@@ -395,9 +395,20 @@ export function NativeShort({ id, muted, volume = 1, onState, ref }: ShortPlayer
       el.addEventListener("waiting", onPictureWait);
       el.addEventListener("canplay", onPictureReady);
     }
+    const t0 = performance.now();
     const timer = setInterval(() => {
+      if (document.hidden) return;
       const m = master();
       if (!m) return;
+      // Combo picture playing with zero decoded audio bytes: the sound
+      // lane never produced sound — fall back to the plain two players.
+      if (combo && !m.paused && performance.now() - t0 > 3000) {
+        const decoded = (el as unknown as { webkitAudioDecodedByteCount?: number }).webkitAudioDecodedByteCount;
+        if (decoded === 0) {
+          setComboOff(true);
+          return;
+        }
+      }
       // only a real drift is corrected (each correction makes the picture skip)
       if (dual && !m.paused && !el.seeking && Math.abs(el.currentTime - m.currentTime) > 0.4) el.currentTime = m.currentTime;
       startAt.current = m.currentTime;
