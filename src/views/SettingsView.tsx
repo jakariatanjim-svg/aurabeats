@@ -1,5 +1,6 @@
 import {
   ArrowRight,
+  BookOpen,
   Check,
   Droplets,
   GraduationCap,
@@ -18,6 +19,7 @@ import { cn } from "@/utils/cn";
 import { ACCENTS, useTheme } from "@/hooks/useTheme";
 import { usePlayer } from "@/hooks/usePlayer";
 import { useAppUpdate } from "@/hooks/useAppUpdate";
+import { setReligiousFilter, useReligiousFilter } from "@/utils/religious";
 import { APP_BUILD_SHA, installedVersionLabel } from "@/utils/updater";
 import { showVolumeUi } from "@/utils/device";
 import { Button, SectionHeader, Slider } from "@/components/ui";
@@ -48,6 +50,7 @@ export function SettingsView() {
   const { theme, setTheme, mode, toggleMode, accent, setAccent, blur, setBlur } = useTheme();
   // Native builds update in-app (feed check + download + installer).
   const update = useAppUpdate(isApp, toast, false);
+  const religiousFilter = useReligiousFilter();
 
   return (
     <div className="mx-auto max-w-3xl space-y-7 pb-4">
@@ -168,6 +171,23 @@ export function SettingsView() {
           </SettingRow>
           <SettingRow title="Remember search tab" hint="YT Music or Other Sources" last>
             <Switch on={settings.rememberSearchTab} label="Remember search tab" onClick={() => updateSettings({ rememberSearchTab: !settings.rememberSearchTab })} />
+          </SettingRow>
+        </div>
+      </section>
+
+      <section>
+        <SectionHeader title="Content" icon={<BookOpen className="h-4 w-4 text-accent" />} />
+        <div className="blur-panel p-4">
+          <SettingRow
+            title="Hide other religions' recitations"
+            hint="Recitations and devotional audio of other faiths stay out of Discover and Video home. Search always finds everything."
+            last
+          >
+            <Switch
+              on={religiousFilter}
+              label="Hide other religions' recitations"
+              onClick={() => setReligiousFilter(!religiousFilter)}
+            />
           </SettingRow>
         </div>
       </section>
