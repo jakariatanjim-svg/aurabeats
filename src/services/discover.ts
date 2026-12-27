@@ -64,6 +64,19 @@ export function looksLikeMusic(t: Track) {
  * newest-first, so a fresh heart shapes the top of the feed.
  */
 export function buildFeedJobs(favorites: Track[], _history: Track[] = []): FeedJob[] {
+  // --- a brand-new device: nothing hearted yet ---
+  // With zero favourites the job list below would be empty and the For-you
+  // page would never load anything. Start from what is popular right now on
+  // the public sources (no sign-in needed); the first heart re-seeds the
+  // feed around the user's own taste.
+  if (favorites.length === 0) {
+    return [
+      { key: "pop:trending", weight: 3, run: () => youtube.fetchTrendingMusic(30) },
+      { key: "pop:bangla", weight: 2, run: () => searchYTMusic("new bangla songs", 20) },
+      { key: "pop:hits", weight: 2, run: () => searchYTMusic("popular songs this week", 20) },
+    ];
+  }
+
   // --- artists you hearted, like channel subscriptions ---
   const artistScore = new Map<string, { name: string; score: number }>();
   favorites.forEach((t, i) => {
