@@ -211,7 +211,18 @@ function DockPlayer({ navigate, musicBar }: { navigate: (r: RouteKey) => void; m
     loadYT()
       .then((YT) => {
         if (!alive || !hostRef.current) return;
-        const el = document.createElement("div");
+        // Hand the API our own iframe with autoplay already allowed: the
+        // permission is decided when the frame loads, so setting it in
+        // onReady was too late and every video started muted. With the
+        // click that opened it still counting as activation, a video now
+        // starts with sound straight away.
+        const el = document.createElement("iframe");
+        el.setAttribute("allow", "autoplay; encrypted-media; picture-in-picture; fullscreen");
+        el.setAttribute("referrerpolicy", "strict-origin-when-cross-origin");
+        el.tabIndex = -1;
+        el.style.width = "100%";
+        el.style.height = "100%";
+        el.style.border = "0";
         hostRef.current.appendChild(el);
         p = new YT.Player(el, {
           host: "https://www.youtube-nocookie.com",
