@@ -275,6 +275,7 @@ export function ShortsView() {
             onFull={toggleFull}
             active={i === active}
             near={Math.abs(i - active) <= 1}
+            prefetch={i === active + 1}
             muted={muted}
             setMuted={setMuted}
             volume={volume}
@@ -383,6 +384,7 @@ function Slide({
   onFull,
   active,
   near,
+  prefetch,
   muted,
   setMuted,
   volume,
@@ -401,6 +403,7 @@ function Slide({
   onFull: () => void;
   active: boolean;
   near: boolean;
+  prefetch: boolean;
   muted: boolean;
   setMuted: (m: boolean) => void;
   volume: number;
@@ -415,11 +418,24 @@ function Slide({
 }) {
   const mounted = active && settled;
   const meta = useShortMeta(s, near);
-  // start resolving this Short's streams while its neighbour is still
-  // playing, so a swipe lands on a ready player instead of a poster wait
+  // Warm only the NEXT Short's streams, and only in idle time: warming
+  // every neighbour at once competed with the playing video for network
+  // and CPU (the current Short stuttered, the phone heated). Data-saver
+  // and slow connections skip warming entirely.
   useEffect(() => {
-    if (near && isNative) void getVideo(s.id).catch(() => {});
-  }, [near, s.id]);
+    if (!prefetch || !isNative) return;
+    const conn = (navigator as Navigator & { connection?: { saveData?: boolean; effectiveType?: string } }).connection;
+    if (conn?.saveData || /2g/.test(conn?.effectiveType ?? "")) return;
+    let idle = 0;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const warm = () => void getVideo(s.id).catch(() => {});
+    if ("requestIdleCallback" in window) idle = window.requestIdleCallback(warm, { timeout: 3000 });
+    else timer = setTimeout(warm, 800);
+    return () => {
+      if (idle) cancelIdleCallback(idle);
+      if (timer) clearTimeout(timer);
+    };
+  }, [prefetch, s.id]);
   const [st, setSt] = useState({ playing: false, time: 0, duration: 0, failed: undefined as string | undefined });
   // the big pause-overlay buttons are for a Short that is actually paused —
   // before its first play they only flashed on every swipe while loading
