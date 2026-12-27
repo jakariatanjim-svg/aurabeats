@@ -93,7 +93,7 @@ function PlaylistCard({ playlist, onOpen }: { playlist: UserPlaylist; onOpen: ()
 }
 
 export function LibraryView({ onNavigate }: { onNavigate: (r: RouteKey) => void }) {
-  const { playlists, history, offlineTracks, createPlaylist } = usePlayer();
+  const { playlists, offlineTracks, createPlaylist } = usePlayer();
   const saved = useSavedSongs();
   const favorites = saved.tracks;
   const [createOpen, setCreateOpen] = useState(false);
@@ -108,7 +108,7 @@ export function LibraryView({ onNavigate }: { onNavigate: (r: RouteKey) => void 
         <div>
           <h2 className="text-2xl font-semibold tracking-tight text-ink">Your library</h2>
           <p className="mt-1 text-xs text-ink3">
-            {playlists.length} playlists · {favorites.length} {saved.signedIn ? "liked" : "favourites"} · {history.length} in history
+            {playlists.length} playlists · {favorites.length} {saved.signedIn ? "liked" : "favourites"}
           </p>
         </div>
         <Button onClick={() => setCreateOpen(true)}>
@@ -118,7 +118,7 @@ export function LibraryView({ onNavigate }: { onNavigate: (r: RouteKey) => void 
 
       <section>
         <SectionHeader title="Quick access" subtitle="Auto-curated collections" />
-        <div className={cn("grid grid-cols-1 gap-3", deviceMusicAvailable ? "sm:grid-cols-2 xl:grid-cols-4" : "sm:grid-cols-3")}>
+        <div className={cn("grid grid-cols-1 gap-3", deviceMusicAvailable ? "sm:grid-cols-2 xl:grid-cols-3" : "sm:grid-cols-2")}>
           <CollectionTile
             title={saved.signedIn ? "Liked songs" : "Favourites"}
             count={favorites.length}
@@ -145,14 +145,6 @@ export function LibraryView({ onNavigate }: { onNavigate: (r: RouteKey) => void 
               onOpen={() => onNavigate("device")}
             />
           )}
-          <CollectionTile
-            title="Recently played"
-            count={history.length}
-            icon={<Clock className="h-5 w-5" />}
-            tint="bg-accent/20 text-accent"
-            tracks={history}
-            onOpen={() => onNavigate("history")}
-          />
         </div>
       </section>
 
