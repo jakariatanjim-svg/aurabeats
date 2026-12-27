@@ -115,7 +115,7 @@ const NavItemButton = memo(function NavItemButton({
         <>
           <span className="flex-1 truncate text-left">{item.label}</span>
           {badge !== undefined && badge > 0 && (
-            <span className="rounded-full bg-ink/10 px-2 py-0.5 text-[10px] font-bold tabular-nums text-ink">{badge}</span>
+            <span className="ab-badge rounded-full bg-ink/10 px-2 py-0.5 text-[10px] font-bold tabular-nums text-ink">{badge}</span>
           )}
         </>
       )}

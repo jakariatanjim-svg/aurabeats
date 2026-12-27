@@ -135,7 +135,7 @@ export function PlayerBar({ onOpenQueue }: { onOpenQueue: () => void }) {
           e.stopPropagation();
           e.preventDefault();
         }}
-        className="blur-panel surface-raised glass-inset pointer-events-auto relative touch-none md:touch-auto w-full max-w-[1200px] rounded-[var(--bar-radius)]! px-4 pt-1.5 pb-[0.55rem] shadow-(--bar-shadow) md:px-6 md:py-3 md:pb-3">
+        className="blur-panel surface-raised ab-playerbar glass-inset pointer-events-auto relative touch-none md:touch-auto w-full max-w-[1200px] rounded-[var(--bar-radius)]! px-4 pt-1.5 pb-[0.55rem] shadow-(--bar-shadow) md:px-6 md:py-3 md:pb-3">
         {/* mobile progress line - moved to absolute top for better layout */}
         <div className="absolute top-[3px] left-6 right-6 md:hidden">
           <Slider
