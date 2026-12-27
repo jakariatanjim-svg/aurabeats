@@ -11,9 +11,11 @@ const DEVICE_UA =
   "Mozilla/5.0 (Macintosh; Intel Mac OS X 15_7_3) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.0 Safari/605.1.15";
 
 // Requests from this worker look like they come from youtube.com itself
-// (session rule: only requests made by the extension, not by any tab).
-async function setupHeaders() {
-  const rules = [...HOSTS].map((host, i) => ({
+// (only requests made by the extension, not by any tab). Dynamic rules
+// persist across worker restarts, so they are set once when the extension
+// is installed or updated — nothing has to run on every wake-up.
+const RULES = [
+  ...[...HOSTS].map((host, i) => ({
     id: i + 1,
     priority: 1,
     action: {
@@ -24,37 +26,26 @@ async function setupHeaders() {
       ],
     },
     condition: { urlFilter: `|https://${host}/`, tabIds: [-1], resourceTypes: ["xmlhttprequest", "other"] },
-  }));
+  })),
   // Video streams (no sign-in): YouTube's player answer is asked for as the
   // same Apple Vision device the Android app uses, so the stream addresses
   // need no deciphering. They are tied to this computer's address, which is
   // why the request has to come from this browser.
-  for (const [i, path] of ["youtubei/v1/player", "sw.js_data"].entries()) {
-    rules.push({
-      id: 10 + i,
-      priority: 2,
-      action: { type: "modifyHeaders", requestHeaders: [{ header: "user-agent", operation: "set", value: DEVICE_UA }] },
-      condition: { urlFilter: `|https://www.youtube.com/${path}`, tabIds: [-1], resourceTypes: ["xmlhttprequest", "other"] },
-    });
-  }
-  const old = await chrome.declarativeNetRequest.getSessionRules();
-  await chrome.declarativeNetRequest.updateSessionRules({ removeRuleIds: old.map((r) => r.id), addRules: rules });
-}
-let ready = setupHeaders().catch(() => undefined);
-chrome.runtime.onStartup.addListener(() => (ready = setupHeaders().catch(() => undefined)));
-chrome.runtime.onInstalled.addListener(() => (ready = setupHeaders().catch(() => undefined)));
-
-/* ---------------- keep the worker awake ---------------- */
-
-// Pages hold one long-lived port each. A connected port keeps this service
-// worker running, so the website's requests are answered without the popup
-// (or anything else) having to be open. The ports carry no messages.
-const livePorts = new Set();
-chrome.runtime.onConnect.addListener((port) => {
-  if (port.name !== "aurabeats-page") return;
-  livePorts.add(port);
-  port.onDisconnect.addListener(() => livePorts.delete(port));
+  ...["youtubei/v1/player", "sw.js_data"].map((path, i) => ({
+    id: 10 + i,
+    priority: 2,
+    action: { type: "modifyHeaders", requestHeaders: [{ header: "user-agent", operation: "set", value: DEVICE_UA }] },
+    condition: { urlFilter: `|https://www.youtube.com/${path}`, tabIds: [-1], resourceTypes: ["xmlhttprequest", "other"] },
+  })),
+];
+const RULE_IDS = RULES.map((r) => r.id);
+chrome.runtime.onInstalled.addListener(() => {
+  chrome.declarativeNetRequest.updateDynamicRules({ removeRuleIds: RULE_IDS, addRules: RULES }).catch(() => {});
 });
+
+// No keep-alive port: incoming messages wake this worker on demand, and a
+// page-held port only produced back/forward-cache errors when the tab was
+// frozen. The worker sleeps between requests — lighter and faster.
 
 async function sha1(s) {
   const buf = await crypto.subtle.digest("SHA-1", new TextEncoder().encode(s));
@@ -68,21 +59,21 @@ async function cookie(name) {
 
 /** SAPISIDHASH (plus 1P / 3P) for an origin; null when signed out. */
 async function authHeader(origin) {
-  const sapisid = (await cookie("SAPISID")) || (await cookie("__Secure-3PAPISID"));
+  // all cookie reads and hashes in parallel: this runs on every request
+  const [sap, p3, p1] = await Promise.all([cookie("SAPISID"), cookie("__Secure-3PAPISID"), cookie("__Secure-1PAPISID")]);
+  const sapisid = sap || p3;
   if (!sapisid) return null;
   const ts = Math.floor(Date.now() / 1000);
-  const parts = [`SAPISIDHASH ${ts}_${await sha1(`${ts} ${sapisid} ${origin}`)}`];
-  const p1 = await cookie("__Secure-1PAPISID");
-  if (p1) parts.push(`SAPISID1PHASH ${ts}_${await sha1(`${ts} ${p1} ${origin}`)}`);
-  const p3 = await cookie("__Secure-3PAPISID");
-  if (p3) parts.push(`SAPISID3PHASH ${ts}_${await sha1(`${ts} ${p3} ${origin}`)}`);
-  return parts.join(" ");
+  const jobs = [[`SAPISIDHASH ${ts}_`, sapisid]];
+  if (p1) jobs.push([`SAPISID1PHASH ${ts}_`, p1]);
+  if (p3) jobs.push([`SAPISID3PHASH ${ts}_`, p3]);
+  const hashes = await Promise.all(jobs.map(async ([prefix, v]) => prefix + (await sha1(`${ts} ${v} ${origin}`))));
+  return hashes.join(" ");
 }
 
 async function request({ url, method = "POST", body, headers = {}, pageId, authUser = "0", anon = false }) {
   const u = new URL(url);
   if (u.protocol !== "https:" || !HOSTS.has(u.hostname)) return { status: 0, body: "", error: "bad url" };
-  await ready;
   const origin = `https://${u.hostname}`;
   if (anon) {
     // no sign-in at all (video streams)
@@ -123,11 +114,35 @@ function photoOf(t) {
   return url && url.startsWith("//") ? `https:${url}` : url;
 }
 
-let cache = null; // { at, accounts }
+// cached in memory and in session storage (survives worker restarts,
+// cleared when the browser closes — accounts are only names and pictures)
+let memCache = null; // { at, accounts }
+async function readCache() {
+  if (memCache && Date.now() - memCache.at < 60000) return memCache.accounts;
+  try {
+    const s = await chrome.storage.session.get("accounts");
+    if (s.accounts && Date.now() - s.accounts.at < 60000) {
+      memCache = s.accounts;
+      return memCache.accounts;
+    }
+  } catch {
+    /* storage unavailable: memory only */
+  }
+  return null;
+}
+async function writeCache(accounts) {
+  memCache = { at: Date.now(), accounts };
+  try {
+    await chrome.storage.session.set({ accounts: memCache });
+  } catch {
+    /* memory only */
+  }
+}
 
 /** Google accounts signed in to YouTube in this browser (name, email, picture). */
 async function listAccounts() {
-  if (cache && Date.now() - cache.at < 60000) return cache.accounts;
+  const hit = await readCache();
+  if (hit) return hit;
   const out = [];
   for (let i = 0; i < 6; i++) {
     const res = await request({
@@ -151,7 +166,7 @@ async function listAccounts() {
     if (out.some((a) => a.email && a.email === email)) break; // past the last one
     out.push({ name: textOf(item && item.accountName) || textOf(header && header.name), email, photo: photoOf(item && item.accountPhoto) });
   }
-  cache = { at: Date.now(), accounts: out };
+  await writeCache(out);
   return out;
 }
 
