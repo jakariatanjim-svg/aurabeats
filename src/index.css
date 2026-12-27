@@ -47,6 +47,21 @@
   --art-shadow: 0 24px 60px -24px rgb(0 0 0 / 0.7);
 }
 
+/* Native popups (select dropdowns, scrollbars) follow the mode, so a dark
+   app never opens a light popup with light option text lost inside it. */
+:root {
+  color-scheme: dark;
+}
+[data-mode="light"] {
+  color-scheme: light;
+}
+/* Belt and braces for browsers that paint the dropdown list from the
+   option styles themselves: options always use theme surface + ink. */
+select option {
+  background-color: var(--c-elev-strong, var(--c-elev));
+  color: var(--c-ink);
+}
+
 /* Light modes, every theme: generic shadows become soft, tinted, layered
    elevation instead of Tailwind's black. Utilities that set their own
    shadow colour (shadow-accent/30 …) still win via --tw-shadow-color. */
