@@ -310,6 +310,8 @@ export function NativeShort({ id, muted, volume = 1, onState, ref }: ShortPlayer
   const [qPref, setQPref] = useState<string>(() => storage.get<string>("shorts:quality:app", "auto"));
   const [rate, setRateState] = useState(1);
   const startAt = useRef(0);
+  // bumped on every toggle: stale play-recovery listeners check it
+  const playToken = useRef(0);
   const cb = useRef(onState);
   cb.current = onState;
 
@@ -498,13 +500,38 @@ export function NativeShort({ id, muted, volume = 1, onState, ref }: ShortPlayer
       const el = v.current;
       const m = dual ? a.current : el;
       if (!el || !m) return;
-      if (m.paused) {
-        void m.play();
-        if (dual) void el.play();
-      } else {
+      // sound playing but picture held paused counts as "needs play":
+      // deciding on the master alone toggled the wrong way on stalls
+      const pictureStuck = dual && el.paused && !m.paused;
+      playToken.current++;
+      if (!m.paused && !pictureStuck) {
         m.pause();
         if (dual) el.pause();
+        return;
       }
+      // Play, and recover if it refuses: an ended element restarts, a
+      // drifted picture re-seats on the sound, and a blocked play
+      // retries on the next touch instead of staying frozen until
+      // the next Short.
+      if (m.ended) m.currentTime = 0;
+      if (dual && el.ended) el.currentTime = m.currentTime;
+      const token = playToken.current;
+      const attempt = () => {
+        if (dual && Math.abs(el.currentTime - m.currentTime) > 0.3) el.currentTime = m.currentTime;
+        void m.play().catch(() => {});
+        if (dual) void el.play().catch(() => {});
+      };
+      attempt();
+      setTimeout(() => {
+        if (playToken.current !== token || !m.paused) return;
+        const go = () => {
+          window.removeEventListener("pointerdown", go, true);
+          window.removeEventListener("keydown", go, true);
+          if (playToken.current === token) attempt();
+        };
+        window.addEventListener("pointerdown", go, true);
+        window.addEventListener("keydown", go, true);
+      }, 350);
     },
     pause: () => {
       a.current?.pause();
