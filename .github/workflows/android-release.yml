@@ -71,14 +71,6 @@ jobs:
         with:
           node-version: 20
           cache: npm
-      - uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: 21
-          # Capacitor generates the Gradle project in-run; this cache keeps
-          # Gradle's downloaded dependencies across runs.
-          cache: gradle
-
       - run: npm ci
       - run: npx tsc --noEmit
 
@@ -95,6 +87,14 @@ jobs:
         run: |
           npx cap add android
           npx cap sync android
+
+      # Java is set up only now: the Gradle cache keys on the project files
+      # Capacitor just generated, which do not exist in a fresh checkout.
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: gradle
 
       # Native plugins (native/android): VideoSaver = in-app video / song
       # downloads (joins YouTube's picture + sound with Android's MediaMuxer),
