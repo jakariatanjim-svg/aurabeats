@@ -13,7 +13,8 @@
     {
       "matches": ["https://aurabeats.pages.dev/*", "https://*.aurabeats.pages.dev/*", "http://localhost/*", "http://127.0.0.1/*"],
       "js": ["bridge.js"],
-      "run_at": "document_start"
+      "run_at": "document_start",
+      "world": "ISOLATED"
     }
   ],
   "action": { "default_title": "AuraBeats Connector", "default_popup": "popup.html" }

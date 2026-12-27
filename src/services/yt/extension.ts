@@ -74,7 +74,7 @@ const isBrowser = typeof window !== "undefined" && !isNative;
 
 if (isBrowser) {
   window.addEventListener("message", (e) => {
-    if (e.source !== window || !e.data || e.data.source !== "aurabeats-ext") return;
+    if (e.source !== window || e.origin !== location.origin || !e.data || e.data.source !== "aurabeats-ext") return;
     const d = e.data as { type: string; id?: string; res?: Res; version?: string };
     if (d.type === "hello") {
       if (!state.connected || state.version !== (d.version ?? null)) set({ connected: true, version: d.version ?? null });

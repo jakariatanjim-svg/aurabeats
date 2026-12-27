@@ -71,24 +71,97 @@ async function authHeader(origin) {
   return hashes.join(" ");
 }
 
-async function request({ url, method = "POST", body, headers = {}, pageId, authUser = "0", anon = false }) {
-  const u = new URL(url);
-  if (u.protocol !== "https:" || !HOSTS.has(u.hostname)) return { status: 0, body: "", error: "bad url" };
-  const origin = `https://${u.hostname}`;
-  if (anon) {
-    // no sign-in at all (video streams)
-    const h = { ...headers };
-    if (body != null && method !== "GET" && !h["Content-Type"]) h["Content-Type"] = "application/json";
-    const res = await fetch(url, { method, headers: h, body: method === "GET" ? undefined : body, credentials: "omit" });
-    return { status: res.status, body: await res.text(), signedIn: false };
+/* ---------------- request protection ----------------
+ * This worker can act with the browser's YouTube sign-in, so it accepts
+ * only the exact calls the AuraBeats website itself makes: allow-listed
+ * endpoints and methods, bounded sizes, a rate limit and a timeout.
+ * (A shipped extension cannot hide a secret key — anyone can read its
+ * files — so the protection is a narrow surface, not encryption:
+ * cookies never leave this worker, and only answers go back.) */
+const READ_APIS = new Set(["browse", "next", "player", "guide", "search", "account/accounts_list", "playlist/get_add_to_playlist"]);
+const WRITE_APIS = new Set([
+  "like/like",
+  "like/removelike",
+  "subscription/subscribe",
+  "subscription/unsubscribe",
+  "comment/create_comment",
+  "comment/perform_comment_action",
+  "playlist/create",
+  "browse/edit_playlist",
+]);
+const MAX_BODY = 256 * 1024;
+const MAX_RESP = 16 * 1024 * 1024;
+const RATE_MAX = 150;
+const RATE_WINDOW = 60_000;
+const hits = [];
+function rateLimited() {
+  const now = Date.now();
+  while (hits.length && now - hits[0] > RATE_WINDOW) hits.shift();
+  if (hits.length >= RATE_MAX) return true;
+  hits.push(now);
+  return false;
+}
+/** Page-supplied headers, minus anything that could fake the sign-in. */
+function cleanHeaders(headers) {
+  const out = {};
+  if (!headers || typeof headers !== "object") return out;
+  for (const [k, v] of Object.entries(headers)) {
+    if (typeof v !== "string" || v.length > 512) continue;
+    const lk = k.toLowerCase();
+    if (!/^[a-z0-9-]+$/.test(lk)) continue;
+    if (["cookie", "authorization", "host", "content-length", "origin", "referer", "x-goog-authuser", "x-origin", "x-goog-pageid"].includes(lk)) continue;
+    out[k] = v;
   }
-  const h = { ...headers, "X-Origin": origin, "X-Goog-AuthUser": String(authUser) };
-  const auth = await authHeader(origin);
-  if (auth) h.Authorization = auth;
-  if (pageId) h["X-Goog-PageId"] = pageId;
-  if (body != null && method !== "GET" && !h["Content-Type"]) h["Content-Type"] = "application/json";
-  const res = await fetch(url, { method, headers: h, body: method === "GET" ? undefined : body, credentials: "include" });
-  return { status: res.status, body: await res.text(), signedIn: !!auth };
+  return out;
+}
+
+async function request({ url, method = "POST", body, headers = {}, pageId, authUser = "0", anon = false }) {
+  const bad = (error) => ({ status: 0, body: "", error });
+  let u;
+  try {
+    u = new URL(url);
+  } catch {
+    return bad("bad url");
+  }
+  if (u.protocol !== "https:" || !HOSTS.has(u.hostname)) return bad("bad url");
+  const m = String(method || "POST").toUpperCase();
+  const api = u.pathname.startsWith("/youtubei/v1/") ? u.pathname.slice("/youtubei/v1/".length) : null;
+  if (api) {
+    if (m !== "POST") return bad("method not allowed");
+    if (WRITE_APIS.has(api)) {
+      if (anon) return bad("sign-in required");
+    } else if (!READ_APIS.has(api)) return bad("endpoint not allowed");
+  } else if (!(anon && m === "GET" && (u.pathname === "/" || u.pathname === "/sw.js_data" || /^\/channel\/[\w-]+$/.test(u.pathname)))) {
+    return bad("endpoint not allowed");
+  }
+  if (body != null && String(body).length > MAX_BODY) return bad("body too large");
+  if (rateLimited()) return bad("rate limited");
+  const h = cleanHeaders(headers);
+  const origin = `https://${u.hostname}`;
+  let signedIn = false;
+  if (!anon) {
+    h["X-Origin"] = origin;
+    h["X-Goog-AuthUser"] = /^[0-5]$/.test(String(authUser)) ? String(authUser) : "0";
+    const auth = await authHeader(origin);
+    if (auth) {
+      h.Authorization = auth;
+      signedIn = true;
+    }
+    if (pageId && /^[\w-]{1,64}$/.test(String(pageId))) h["X-Goog-PageId"] = String(pageId);
+  }
+  if (body != null && m !== "GET" && !h["Content-Type"]) h["Content-Type"] = "application/json";
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), 30000);
+  try {
+    const res = await fetch(url, { method: m, headers: h, body: m === "GET" ? undefined : body, credentials: anon ? "omit" : "include", signal: ctrl.signal });
+    const text = await res.text();
+    if (text.length > MAX_RESP) return bad("response too large");
+    return { status: res.status, body: text, signedIn };
+  } catch (e) {
+    return bad(e && e.name === "AbortError" ? "timeout" : String((e && e.message) || e));
+  } finally {
+    clearTimeout(timer);
+  }
 }
 
 /* ---------------- accounts (for the popup) ---------------- */
@@ -174,16 +247,17 @@ const SITES = [/^https:\/\/([a-z0-9-]+\.)?aurabeats\.pages\.dev\//, /^http:\/\/(
 
 chrome.runtime.onMessage.addListener((msg, sender, reply) => {
   if (!msg || sender.id !== chrome.runtime.id) return false;
-  if (msg.kind === "status") {
+  // status and accounts are for the extension's own popup only — never a tab
+  if (msg.kind === "status" && !sender.tab) {
     authHeader("https://www.youtube.com").then((a) => reply({ signedIn: !!a }), () => reply({ signedIn: false }));
     return true;
   }
-  // only the extension's own popup (not a website) may list the accounts
   if (msg.kind === "accounts" && !sender.tab) {
     listAccounts().then((accounts) => reply({ accounts }), () => reply({ accounts: [] }));
     return true;
   }
-  if (msg.kind !== "yt-request" || !SITES.some((re) => re.test(sender.url || ""))) return false;
+  // page requests only from the content script (a real tab) on our origins
+  if (msg.kind !== "yt-request" || !sender.tab || !SITES.some((re) => re.test(sender.url || ""))) return false;
   request(msg.req || {}).then(reply, (e) => reply({ status: 0, body: "", error: String((e && e.message) || e) }));
   return true; // answer comes later
 });
