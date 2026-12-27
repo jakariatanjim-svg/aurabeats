@@ -467,6 +467,18 @@ function Slide({
   useEffect(() => {
     if (st.playing) setStartedOnce(true);
   }, [st.playing]);
+  // the pause overlay waits a beat: a short buffering stall reports
+  // "not playing" too, and flashing the overlay for it looks like the
+  // video keeps pausing and playing on its own
+  const [overlayReady, setOverlayReady] = useState(false);
+  useEffect(() => {
+    if (!mounted || !startedOnce || st.playing || st.failed) return;
+    const t = setTimeout(() => setOverlayReady(true), 400);
+    return () => {
+      clearTimeout(t);
+      setOverlayReady(false);
+    };
+  }, [mounted, startedOnce, st.playing, st.failed]);
   const [comments, setComments] = useState(false);
   const [flash, setFlash] = useState<{ icon: "play" | "pause"; key: number } | null>(null);
   const lastTap = useRef(0);
@@ -711,7 +723,7 @@ function Slide({
       )}
 
       {/* YouTube's pause → mute sequence: once paused, muting is one tap away. */}
-      {mounted && startedOnce && !st.playing && !st.failed && !clearScreen && (
+      {mounted && startedOnce && overlayReady && !st.playing && !st.failed && !clearScreen && (
         <div className="absolute inset-0 z-[4] flex items-center justify-center gap-5">
           <button
             type="button"
