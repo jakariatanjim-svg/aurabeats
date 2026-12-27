@@ -366,25 +366,37 @@ interface Meta {
   description?: string;
 }
 
-function useShortMeta(s: ShortItem, on: boolean): Meta {
+function useShortMeta(s: ShortItem, on: boolean, urgent: boolean): Meta {
   const [m, setM] = useState<Meta>({ title: s.title, author: s.author, authorId: s.authorId });
   useEffect(() => {
     if (!on) return;
     let alive = true;
     const fill = (x: Meta) => alive && setM((cur) => ({ ...x, ...Object.fromEntries(Object.entries(cur).filter(([, v]) => v !== undefined && v !== "")) }));
-    if (watchExtrasAvailable()) {
-      getWatchExtras(s.id)
-        .then((x) => fill({ title: x.title, author: x.author, authorId: x.authorId, authorAvatar: x.authorAvatar, likes: x.likes, commentsToken: x.commentsToken, commentCount: x.commentCount, description: x.description }))
-        .catch(() => getVideoMeta(s.id).then((x) => fill({ title: x.title, author: x.author })).catch(() => {}));
-    } else {
-      getVideoMeta(s.id)
-        .then((x) => fill({ title: x.title, author: x.author, authorId: x.authorId }))
-        .catch(() => {});
-    }
+    const run = () => {
+      if (!alive) return;
+      if (watchExtrasAvailable()) {
+        getWatchExtras(s.id)
+          .then((x) => fill({ title: x.title, author: x.author, authorId: x.authorId, authorAvatar: x.authorAvatar, likes: x.likes, commentsToken: x.commentsToken, commentCount: x.commentCount, description: x.description }))
+          .catch(() => getVideoMeta(s.id).then((x) => fill({ title: x.title, author: x.author })).catch(() => {}));
+      } else {
+        getVideoMeta(s.id)
+          .then((x) => fill({ title: x.title, author: x.author, authorId: x.authorId }))
+          .catch(() => {});
+      }
+    };
+    // a neighbour's details wait for idle time: fetching them right away
+    // competed with the Short that is actually playing
+    let idle = 0;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    if (urgent) run();
+    else if ("requestIdleCallback" in window) idle = window.requestIdleCallback(run, { timeout: 2500 });
+    else timer = setTimeout(run, 1000);
     return () => {
       alive = false;
+      if (idle) cancelIdleCallback(idle);
+      if (timer) clearTimeout(timer);
     };
-  }, [s.id, on]);
+  }, [s.id, on, urgent]);
   return m;
 }
 
@@ -429,7 +441,7 @@ function Slide({
   onSeek: (s: number) => void;
 }) {
   const mounted = play;
-  const meta = useShortMeta(s, near);
+  const meta = useShortMeta(s, near, active);
   // Warm only the NEXT Short's streams, and only in idle time: warming
   // every neighbour at once competed with the playing video for network
   // and CPU (the current Short stuttered, the phone heated). Data-saver
