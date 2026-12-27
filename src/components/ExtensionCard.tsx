@@ -2,7 +2,7 @@
  * Website → Settings → YouTube account: the AuraBeats Connector extension.
  * Download (with progress), install guide and connection status.
  */
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { CheckCircle2, ChevronDown, Copy, Download, Puzzle, RefreshCw } from "lucide-react";
 import { Button } from "@/components/ui";
 import { cn } from "@/utils/cn";
@@ -51,7 +51,12 @@ export function ExtensionCard() {
   const ext = useExtension();
   const { toast } = usePlayer();
   const [progress, setProgress] = useState<number | null>(null);
-  const [guide, setGuide] = useState(!ext.connected);
+  // the guide starts open for newcomers, and folds away once connected
+  // (the previous initial value left it open for connected users too)
+  const [guide, setGuide] = useState(true);
+  useEffect(() => {
+    if (ext.connected) setGuide(false);
+  }, [ext.connected]);
   const browser = detectBrowser();
   const page = browser === "edge" ? "edge://extensions" : browser === "brave" ? "brave://extensions" : "chrome://extensions";
   const outdated = ext.connected && extensionOutdated(ext.version);
@@ -80,11 +85,11 @@ export function ExtensionCard() {
   return (
     <div className="space-y-3 p-4">
       <div className="flex items-center gap-3">
-        <span className={cn("flex h-9 w-9 shrink-0 items-center justify-center rounded-xl", ext.connected ? "bg-emerald-500/15 text-emerald-500" : "bg-accent/15 text-accent")}>
-          {ext.connected ? <CheckCircle2 className="h-4 w-4" /> : <Puzzle className="h-4 w-4" />}
+        <span className={cn("flex h-10 w-10 shrink-0 items-center justify-center rounded-xl", ext.connected ? "bg-emerald-500/15 text-emerald-500" : "bg-accent/15 text-accent")}>
+          {ext.connected ? <CheckCircle2 className="h-5 w-5" /> : <Puzzle className="h-5 w-5" />}
         </span>
         <div className="min-w-0 flex-1">
-          <p className="truncate text-[14px] font-bold text-ink">{ext.connected ? "Extension connected ✓" : "AuraBeats extension"}</p>
+          <p className="text-[15px] leading-tight font-bold text-ink">{ext.connected ? "Extension connected ✓" : "AuraBeats extension"}</p>
           <p className="truncate text-[12px] text-ink3">
             {outdated ? `v${ext.version} · update to v${ext.latest}` : ext.connected ? `v${ext.version ?? ext.latest}` : "Chrome · Edge · Brave"}
           </p>
