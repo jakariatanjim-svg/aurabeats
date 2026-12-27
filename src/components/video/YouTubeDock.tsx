@@ -387,13 +387,14 @@ function DockPlayer({ navigate, musicBar }: { navigate: (r: RouteKey) => void; m
   needsUnmuteRef.current = needsUnmute;
   const unmutedAt = useRef(0);
   useEffect(() => {
-    // After the browser refused sound twice, stop retrying on every tap
-    // (each retry pauses the video): sound comes back from the button only.
-    if (!needsUnmute || passThrough || soundBlocks.current >= 2) return;
+    // A tap anywhere always tries to bring the sound back; it is never
+    // switched off, so one tap is enough for every later video too.
+    if (!needsUnmute || passThrough) return;
     const go = () => {
       call("unMute");
       unmuteAt.current = Date.now();
-      if (call("getPlayerState") !== YTState.PLAYING) call("playVideo");
+      // only a video that should be playing is started again
+      if (wantPlay.current && call("getPlayerState") !== YTState.PLAYING) call("playVideo");
       unmutedAt.current = Date.now();
       setMuted(false);
       setNeedsUnmute(false);
@@ -1580,7 +1581,7 @@ function DockPlayer({ navigate, musicBar }: { navigate: (r: RouteKey) => void; m
             )}
           >
             <VolumeX className="h-4 w-4" />
-            {soundBlocks.current >= 2 ? "Tap for sound" : "Tap anywhere for sound"}
+            Tap anywhere for sound
           </button>
         )}
 
