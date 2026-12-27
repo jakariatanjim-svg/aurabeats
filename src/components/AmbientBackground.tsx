@@ -11,6 +11,11 @@ export function AmbientBackground() {
       <i className="ab-amb ab-amb-1" />
       <i className="ab-amb ab-amb-2" />
       <i className="ab-amb ab-amb-3" />
+      {/* winter snowfall planes (styled in themes/seasons.css) */}
+      <i className="ab-snow ab-snow-far" />
+      <i className="ab-snow ab-snow-mid" />
+      <i className="ab-snow ab-snow-near" />
+      <i className="ab-snow ab-snow-glints" />
     </div>
   );
 }

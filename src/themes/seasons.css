@@ -183,34 +183,132 @@
   color: #075985 !important;
 }
 
-/* Gentle falling snow behind the app (pointer-events none, no layout cost). */
-[data-season="winter"] .ab-ambient::after {
-  content: "";
+/* Snowfall through frosted glass, in three depth planes:
+   far ice crystals drift slowly, the main fall sways and flutters its
+   way down, and a few big near flakes slide past the pane out of focus.
+   Each plane has its own tile size and sway, so no repeat ever lines up,
+   and the fall loops by exactly one tile height. Transform-only. */
+.ab-snow {
   position: absolute;
-  inset: 0;
+  right: 0;
+  left: 0;
+  display: none;
   pointer-events: none;
-  opacity: 0.7;
-  background-image: radial-gradient(2px 2px at 12% 14%, #fff, transparent),
-    radial-gradient(1.5px 1.5px at 27% 44%, #fff, transparent),
-    radial-gradient(2.5px 2.5px at 48% 22%, #e0f2fe, transparent),
-    radial-gradient(1.5px 1.5px at 64% 68%, #fff, transparent),
-    radial-gradient(2px 2px at 81% 36%, #fff, transparent),
-    radial-gradient(1.5px 1.5px at 93% 78%, #e0f2fe, transparent),
-    radial-gradient(2px 2px at 36% 86%, #fff, transparent);
-  background-size: 320px 320px;
-  animation: ab-snowfall 18s linear infinite;
+  will-change: transform;
+}
+[data-season="winter"] .ab-snow { display: block; }
+
+.ab-snow-far {
+  top: -420px;
+  height: calc(100% + 420px);
+  opacity: 0.55;
+  background-image: radial-gradient(circle 1.2px at 6% 9%, rgb(224 242 254 / 0.8), transparent 70%),
+    radial-gradient(circle 1px at 17% 31%, rgb(255 255 255 / 0.75), transparent 70%),
+    radial-gradient(circle 1.6px at 29% 17%, rgb(224 242 254 / 0.8), transparent 70%),
+    radial-gradient(circle 1px at 38% 58%, rgb(255 255 255 / 0.7), transparent 70%),
+    radial-gradient(circle 1.3px at 47% 38%, rgb(224 242 254 / 0.75), transparent 70%),
+    radial-gradient(circle 1px at 55% 12%, rgb(255 255 255 / 0.75), transparent 70%),
+    radial-gradient(circle 1.5px at 63% 71%, rgb(224 242 254 / 0.8), transparent 70%),
+    radial-gradient(circle 1px at 71% 44%, rgb(255 255 255 / 0.7), transparent 70%),
+    radial-gradient(circle 1.2px at 79% 24%, rgb(224 242 254 / 0.75), transparent 70%),
+    radial-gradient(circle 1px at 86% 63%, rgb(255 255 255 / 0.7), transparent 70%),
+    radial-gradient(circle 1.4px at 93% 84%, rgb(224 242 254 / 0.8), transparent 70%),
+    radial-gradient(circle 1px at 11% 78%, rgb(255 255 255 / 0.7), transparent 70%),
+    radial-gradient(circle 1.1px at 44% 88%, rgb(224 242 254 / 0.75), transparent 70%),
+    radial-gradient(circle 1px at 68% 90%, rgb(255 255 255 / 0.7), transparent 70%);
+  background-size: 420px 420px;
+  animation: ab-snow-far 52s linear infinite;
+}
+@keyframes ab-snow-far {
+  0% { transform: translate3d(0, 0, 0); }
+  25% { transform: translate3d(10px, 105px, 0); }
+  50% { transform: translate3d(-6px, 210px, 0); }
+  75% { transform: translate3d(8px, 315px, 0); }
+  100% { transform: translate3d(0, 420px, 0); }
 }
 
-@keyframes ab-snowfall {
-  from { transform: translateY(0); }
-  to { transform: translateY(320px); }
+.ab-snow-mid {
+  top: -340px;
+  height: calc(100% + 340px);
+  opacity: 0.85;
+  background-image: radial-gradient(circle 3px at 9% 14%, rgb(255 255 255 / 0.95), rgb(186 230 253 / 0.35) 55%, transparent 72%),
+    radial-gradient(circle 2px at 18% 41%, rgb(255 255 255 / 0.9), rgb(186 230 253 / 0.3) 55%, transparent 72%),
+    radial-gradient(circle 2.6px at 27% 8%, rgb(240 249 255 / 0.95), rgb(186 230 253 / 0.35) 55%, transparent 72%),
+    radial-gradient(circle 1.8px at 34% 63%, rgb(255 255 255 / 0.9), rgb(186 230 253 / 0.3) 55%, transparent 72%),
+    radial-gradient(circle 3.2px at 43% 29%, rgb(255 255 255 / 0.95), rgb(186 230 253 / 0.35) 55%, transparent 72%),
+    radial-gradient(circle 2px at 52% 81%, rgb(255 255 255 / 0.9), rgb(186 230 253 / 0.3) 55%, transparent 72%),
+    radial-gradient(circle 2.4px at 59% 17%, rgb(240 249 255 / 0.95), rgb(186 230 253 / 0.35) 55%, transparent 72%),
+    radial-gradient(circle 1.7px at 66% 52%, rgb(255 255 255 / 0.9), rgb(186 230 253 / 0.3) 55%, transparent 72%),
+    radial-gradient(circle 3px at 74% 36%, rgb(255 255 255 / 0.95), rgb(186 230 253 / 0.35) 55%, transparent 72%),
+    radial-gradient(circle 2.2px at 81% 74%, rgb(255 255 255 / 0.9), rgb(186 230 253 / 0.3) 55%, transparent 72%),
+    radial-gradient(circle 2.8px at 89% 22%, rgb(240 249 255 / 0.95), rgb(186 230 253 / 0.35) 55%, transparent 72%),
+    radial-gradient(circle 1.8px at 14% 87%, rgb(255 255 255 / 0.9), rgb(186 230 253 / 0.3) 55%, transparent 72%),
+    radial-gradient(circle 2.5px at 48% 94%, rgb(255 255 255 / 0.95), rgb(186 230 253 / 0.35) 55%, transparent 72%),
+    radial-gradient(circle 2px at 96% 55%, rgb(255 255 255 / 0.9), rgb(186 230 253 / 0.3) 55%, transparent 72%);
+  background-size: 340px 340px;
+  animation: ab-snow-mid 27s linear infinite;
+}
+@keyframes ab-snow-mid {
+  0% { transform: translate3d(0, 0, 0); }
+  22% { transform: translate3d(14px, 75px, 0); }
+  44% { transform: translate3d(-10px, 150px, 0); }
+  66% { transform: translate3d(12px, 224px, 0); }
+  85% { transform: translate3d(-6px, 289px, 0); }
+  100% { transform: translate3d(0, 340px, 0); }
+}
+
+/* near flakes: large, soft and slow-swaying, like snow right against the glass */
+.ab-snow-near {
+  top: -560px;
+  height: calc(100% + 560px);
+  opacity: 0.45;
+  background-image: radial-gradient(circle 6px at 12% 20%, rgb(255 255 255 / 0.75), rgb(186 230 253 / 0.28) 55%, transparent 75%),
+    radial-gradient(circle 8px at 31% 64%, rgb(255 255 255 / 0.7), rgb(186 230 253 / 0.26) 55%, transparent 75%),
+    radial-gradient(circle 5px at 52% 12%, rgb(255 255 255 / 0.75), rgb(186 230 253 / 0.28) 55%, transparent 75%),
+    radial-gradient(circle 9px at 68% 48%, rgb(255 255 255 / 0.65), rgb(186 230 253 / 0.24) 55%, transparent 75%),
+    radial-gradient(circle 7px at 84% 82%, rgb(255 255 255 / 0.7), rgb(186 230 253 / 0.26) 55%, transparent 75%),
+    radial-gradient(circle 6px at 43% 88%, rgb(255 255 255 / 0.75), rgb(186 230 253 / 0.28) 55%, transparent 75%);
+  background-size: 560px 560px;
+  animation: ab-snow-near 34s linear infinite;
+}
+@keyframes ab-snow-near {
+  0% { transform: translate3d(0, 0, 0); }
+  25% { transform: translate3d(26px, 140px, 0); }
+  50% { transform: translate3d(-20px, 280px, 0); }
+  75% { transform: translate3d(22px, 420px, 0); }
+  100% { transform: translate3d(0, 560px, 0); }
+}
+
+/* sparse glints: light catching a few crystals as they fall */
+.ab-snow-glints {
+  top: -300px;
+  height: calc(100% + 300px);
+  background-image: radial-gradient(circle 1.6px at 15% 22%, rgb(255 255 255 / 0.95), transparent 62%),
+    radial-gradient(circle 1.2px at 33% 57%, rgb(255 255 255 / 0.9), transparent 62%),
+    radial-gradient(circle 2px at 51% 14%, rgb(255 255 255 / 0.95), transparent 62%),
+    radial-gradient(circle 1.3px at 62% 71%, rgb(255 255 255 / 0.9), transparent 62%),
+    radial-gradient(circle 1.8px at 78% 39%, rgb(255 255 255 / 0.95), transparent 62%),
+    radial-gradient(circle 1.2px at 88% 83%, rgb(255 255 255 / 0.9), transparent 62%),
+    radial-gradient(circle 1.5px at 24% 89%, rgb(255 255 255 / 0.95), transparent 62%),
+    radial-gradient(circle 1.1px at 95% 8%, rgb(255 255 255 / 0.9), transparent 62%);
+  background-size: 300px 300px;
+  animation: ab-snow-glints-fall 36s linear infinite, ab-snow-twinkle 3.8s ease-in-out infinite alternate;
+}
+@keyframes ab-snow-glints-fall {
+  0% { transform: translate3d(0, 0, 0); }
+  50% { transform: translate3d(12px, 150px, 0); }
+  100% { transform: translate3d(0, 300px, 0); }
+}
+@keyframes ab-snow-twinkle {
+  from { opacity: 0.25; }
+  to { opacity: 0.95; }
 }
 
 /* Respect reduced motion and the "blur off" low-power setting. */
 @media (prefers-reduced-motion: reduce) {
-  [data-season="winter"] .ab-ambient::after { animation: none; }
+  .ab-snow { animation: none; }
 }
-[data-blur="off"][data-season="winter"] .ab-ambient::after,
+[data-blur="off"][data-season="winter"] .ab-snow,
 [data-blur="off"][data-season="summer"] .ab-ambient::after { display: none; }
 
 /* In-app generated season/event icon in the logo slots. */
