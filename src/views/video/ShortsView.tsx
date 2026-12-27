@@ -11,7 +11,8 @@ import { cn } from "@/utils/cn";
 import { formatCount } from "@/utils/format";
 import { usePlayer } from "@/hooks/usePlayer";
 import { isNative } from "@/services/video/net";
-import { getVideoMeta } from "@/services/video/api";
+import { playerScreen } from "@/services/playerScreen";
+import { getVideo, getVideoMeta } from "@/services/video/api";
 import { ShareSheet, shareNative } from "@/components/ShareSheet";
 import { ShortsSource, takeShortsStart, type ShortItem } from "@/services/yt/shorts";
 import { getPlayerExtras, getWatchExtras, watchExtrasAvailable } from "@/services/yt/watch";
@@ -93,13 +94,16 @@ export function ShortsView() {
   useEffect(() => {
     // leaving the browser's full screen (Esc, F11, the browser's own button) ends ours too
     const on = () => {
-      if (!document.fullscreenElement) setFull(false);
+      const active = !!document.fullscreenElement;
+      playerScreen.setImmersive(active);
+      if (!active) setFull(false);
     };
     document.addEventListener("fullscreenchange", on);
     document.addEventListener("webkitfullscreenchange", on);
     return () => {
       document.removeEventListener("fullscreenchange", on);
       document.removeEventListener("webkitfullscreenchange", on);
+      playerScreen.setImmersive(false);
       if (document.fullscreenElement) void document.exitFullscreen().catch(() => {});
       shortsFull.set(false);
     };
@@ -182,7 +186,7 @@ export function ShortsView() {
     // The next clip loads only after the swipe settles, not mid-gesture.
     setSettled(false);
     if (settleTimer.current) clearTimeout(settleTimer.current);
-    settleTimer.current = setTimeout(() => setSettled(true), 140);
+    settleTimer.current = setTimeout(() => setSettled(true), 90);
   };
   useEffect(() => () => {
     if (settleTimer.current) clearTimeout(settleTimer.current);
@@ -411,7 +415,18 @@ function Slide({
 }) {
   const mounted = active && settled;
   const meta = useShortMeta(s, near);
+  // start resolving this Short's streams while its neighbour is still
+  // playing, so a swipe lands on a ready player instead of a poster wait
+  useEffect(() => {
+    if (near && isNative) void getVideo(s.id).catch(() => {});
+  }, [near, s.id]);
   const [st, setSt] = useState({ playing: false, time: 0, duration: 0, failed: undefined as string | undefined });
+  // the big pause-overlay buttons are for a Short that is actually paused —
+  // before its first play they only flashed on every swipe while loading
+  const [startedOnce, setStartedOnce] = useState(false);
+  useEffect(() => {
+    if (st.playing) setStartedOnce(true);
+  }, [st.playing]);
   const [comments, setComments] = useState(false);
   const [flash, setFlash] = useState<{ icon: "play" | "pause"; key: number } | null>(null);
   const lastTap = useRef(0);
@@ -572,8 +587,12 @@ function Slide({
   // Shorts are always 9:16 — never infer the shape from oEmbed (which returns
   // a 16:9 thumbnail for Shorts and made them look like normal videos).
   // Computers: a tall 9:16 card; phones: a 9:16 frame that covers the screen.
+  // wide: the media box simply fills the 9:16 frame. (It used to also
+  // carry the phone layout's centered-translate classes, which shifted
+  // the filled box half out of the frame — only a corner of the video
+  // showed, top-left, on the website.)
   const mediaStyle: React.CSSProperties = wide
-    ? { inset: 0 }
+    ? {}
     : {
         width: "max(100cqw, calc(100cqh * 9 / 16))",
         height: "max(100cqh, calc(100cqw * 16 / 9))",
@@ -584,7 +603,7 @@ function Slide({
     <div
       className={cn("group/frame relative overflow-hidden bg-black [container-type:size]", wide ? "aspect-[9/16] h-full w-full rounded-2xl" : "h-full w-full")}
     >
-      <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2" style={mediaStyle}>
+      <div className={wide ? "absolute inset-0" : "absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2"} style={mediaStyle}>
         <img src={thumb(s)} alt="" className={cn("absolute inset-0 h-full w-full object-cover", mounted && st.time > 0 && "opacity-0")} />
         {mounted && (
           <Player
@@ -652,7 +671,7 @@ function Slide({
       )}
 
       {/* YouTube's pause → mute sequence: once paused, muting is one tap away. */}
-      {mounted && !st.playing && !st.failed && !clearScreen && (
+      {mounted && startedOnce && !st.playing && !st.failed && !clearScreen && (
         <div className="absolute inset-0 z-[4] flex items-center justify-center gap-5">
           <button
             type="button"
