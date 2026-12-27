@@ -1,6 +1,9 @@
 <div align="center">
 
-<img src="repo-assets/icon.png" alt="AuraBeats" width="120" height="120" />
+<img src="public/og-card.svg" width="900" alt="AuraBeats — open music streaming and YouTube in one player" />
+
+<br/>
+<br/>
 
 # AuraBeats
 
@@ -14,16 +17,20 @@ Songs and YouTube in one calm, free player — no account, no subscription.
 &nbsp;
 [![Download for Android](https://img.shields.io/badge/Download-Android_APK-1e293b?style=for-the-badge&logo=android&logoColor=3ddc84)](https://github.com/jakariatanjim-svg/aurabeats/releases/latest)
 
+<br/>
+
+[![Latest release](https://img.shields.io/github/v/release/jakariatanjim-svg/aurabeats?style=flat-square&label=Latest&color=7c5cff)](https://github.com/jakariatanjim-svg/aurabeats/releases/latest)
 ![Free](https://img.shields.io/badge/Free-forever-10b981?style=flat-square)
 ![No sign-up](https://img.shields.io/badge/No-sign--up-6366f1?style=flat-square)
 ![Ad-free video on Android](https://img.shields.io/badge/Ad--free_video-Android-f43f5e?style=flat-square)
 ![All quality](https://img.shields.io/badge/Video-All_quality-0ea5e9?style=flat-square)
 
-<sub>Web&nbsp;&nbsp;·&nbsp;&nbsp;Android&nbsp;&nbsp;·&nbsp;&nbsp;Installable on PC and Mac</sub>
+<sub>&nbsp;Web&nbsp;&nbsp;·&nbsp;&nbsp;Android&nbsp;&nbsp;·&nbsp;&nbsp;Installable on PC and Mac&nbsp;</sub>
 
 <br/>
+<br/>
 
-[Overview](#-overview)&nbsp;&nbsp;•&nbsp;&nbsp;[Highlights](#-highlights)&nbsp;&nbsp;•&nbsp;&nbsp;[Get started](#-get-started)&nbsp;&nbsp;•&nbsp;&nbsp;[YouTube account](#-youtube-account-optional)&nbsp;&nbsp;•&nbsp;&nbsp;[Privacy](#-privacy)
+[Overview](#-overview)&nbsp;&nbsp;•&nbsp;&nbsp;[Highlights](#-highlights)&nbsp;&nbsp;•&nbsp;&nbsp;[Requirements](#-requirements)&nbsp;&nbsp;•&nbsp;&nbsp;[Get started](#-get-started)&nbsp;&nbsp;•&nbsp;&nbsp;[YouTube account](#-youtube-account-optional)&nbsp;&nbsp;•&nbsp;&nbsp;[Privacy](#-privacy)&nbsp;&nbsp;•&nbsp;&nbsp;[License](#-license-and-credits)
 
 </div>
 
@@ -61,22 +68,22 @@ Everything personal — favourites, playlists, history and followed channels —
   </tr>
   <tr>
     <td valign="top">
-      <h3>📴 Offline listening</h3>
-      On Android, save songs and videos inside the app and play them without an internet connection.
+      <h3>📱 Shorts</h3>
+      Browse Shorts by swiping, scrolling or using the arrow keys. On a computer, channel details sit to the left and actions to the right, keeping the video clear. Full screen with the button, <b>F</b> or a double-click. Captions, playback speed and seek previews where supported. Shorts also appear in search and on Home.
     </td>
     <td valign="top">
       <h3>🎤 Synced lyrics</h3>
-      Follow timed lyrics when a matching version is available, scroll freely and return to the current line with <b>Sync</b>. On phones, swipe left in the full player to open lyrics; swipe either way to return. If timing cannot be matched confidently, available lyrics appear as plain text.
+      Follow timed lyrics when a matching version is available, scroll freely and return to the current line with <b>Sync</b>. On phones, swipe to lyrics from the artwork and swipe back. If timing cannot be matched confidently, available lyrics appear as plain text.
     </td>
   </tr>
   <tr>
     <td valign="top">
       <h3>⬇️ Downloads</h3>
-      On Android, save songs (M4A) and videos (MP4) with cover art and titles, neatly sorted into <code>Download/AuraBeats</code>.
+      On Android, save songs (M4A) and videos (MP4) with cover art and titles, neatly sorted into <code>Download/AuraBeats</code> — then play them without an internet connection.
     </td>
     <td valign="top">
       <h3>🎨 Your look</h3>
-      Two designs, Material (Material 3 Expressive style) and Liquid Glass, in light or dark, with your own accent colour. Liquid Glass has a moving, accent-coloured backdrop; the full music player has separate artwork-coloured lighting that pauses with the song. Turn <b>Blur</b> off in Settings for solid surfaces.
+      Two designs, <b>Material</b> (Material 3 Expressive style) and <b>Liquid Glass</b>, in light or dark, with your own accent colour. Liquid Glass has a moving, accent-coloured backdrop; the full player gets artwork-coloured lighting that pauses with the song.
     </td>
   </tr>
   <tr>
@@ -91,12 +98,12 @@ Everything personal — favourites, playlists, history and followed channels —
   </tr>
   <tr>
     <td valign="top">
-      <h3>📱 Shorts</h3>
-      Browse Shorts by swiping, scrolling or using the arrow keys. On a computer, channel details sit to the left and actions to the right, keeping the video clear. Use the full-screen button, <b>F</b> or a double-click for browser full screen; <b>Esc</b> exits. Captions, playback speed and seek previews are available where supported. Shorts also appear in search and on Home.
+      <h3>🔗 Share and links</h3>
+      Share opens a simple pop-up with the link and quick buttons for WhatsApp, Facebook, X, Telegram and more. Small <b>Play in YouTube</b> and <b>Play in YouTube Music</b> links sit next to what's playing.
     </td>
     <td valign="top">
-      <h3>🔗 Share and links</h3>
-      Share opens a simple pop-up with the link and quick buttons for WhatsApp, Facebook, X, Telegram and more. Small <b>Play in YouTube</b> and <b>Play in YouTube Music</b> links sit next to what's playing, and the address bar always holds a working YouTube link to the video or Short on screen.
+      <h3>🔄 Device sync</h3>
+      Send favourites, playlists, history and follows to another device with a code, a QR code or Nearby (same Wi-Fi). It's end-to-end encrypted, with no account. Also on Android: a floating video window, picture-in-picture and background playback.
     </td>
   </tr>
 </table>
@@ -113,6 +120,17 @@ Everything personal — favourites, playlists, history and followed channels —
 
 <br/>
 
+## 📋 Requirements
+
+| | What you need |
+| :-- | :-- |
+| **Web** | A current browser — Chrome, Edge, Firefox, Brave or Safari. Nothing to install; the site works as it is. |
+| **Android** | An Android phone with room for the app (the download is roughly 25 MB). |
+| **PC / Mac** | Chrome or Edge for the one-tap **Install app**. |
+| **YouTube account** | Optional, for everything under [YouTube account](#-youtube-account-optional). |
+
+<br/>
+
 ## 🚀 Get started
 
 | Platform | How |
@@ -121,12 +139,15 @@ Everything personal — favourites, playlists, history and followed channels —
 | **Android** | Download the APK from the [latest release](https://github.com/jakariatanjim-svg/aurabeats/releases/latest), open it and tap **Install**. |
 | **PC / Mac** | In Chrome or Edge, open the website and choose **Install app** from the address bar. |
 
+> [!TIP]
+> **Keep it fresh.** The Android app checks for new versions by itself when you open it and offers the update with one tap — favourites, playlists and downloads stay untouched. You can also check any time under **Settings → App → Check for updates**.
+
 <details>
 <summary><b>Android install notes</b></summary>
 <br/>
 
 - If Android asks, allow installs from your browser or file manager for this one install.
-- The app checks for new versions when you open it; you can also use **Settings → App → Check for updates**, or install the newest APK over the old one. Your favourites and settings are kept.
+- New versions install straight over the old app; there is nothing to uninstall first.
 
 </details>
 
@@ -206,12 +227,14 @@ To use another Google account, sign in to it on YouTube in the same browser (or 
 
 <br/>
 
-## 🙏 Credits
+## 📜 License and credits
 
-Music and videos are provided by their respective creators and catalogues. Lyrics come from YouTube Music where available, with [LRCLIB](https://lrclib.net/) as a fallback; regional search trends come from [Google Trends](https://trends.google.com/trending). AuraBeats is not affiliated with YouTube, Google or these providers.
+AuraBeats is a free, independent project — the code is open in this repository for everyone. Music and videos are provided by their respective creators and catalogues. Lyrics come from YouTube Music where available, with [LRCLIB](https://lrclib.net/) as a fallback; regional search trends come from [Google Trends](https://trends.google.com/trending). AuraBeats is not affiliated with YouTube, Google or these providers.
 
 <br/>
 
 <div align="center">
-<sub>AuraBeats is an independent, free project. All music and videos belong to their respective creators.</sub>
+
+<sub>**AuraBeats** · Music and video, beautifully simple.</sub>
+
 </div>
