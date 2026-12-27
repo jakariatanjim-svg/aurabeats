@@ -11,6 +11,12 @@ if (splash) {
   splash.style.opacity = "0";
   splash.style.pointerEvents = "none";
   setTimeout(() => splash.remove(), 400);
+  // booted fine: forgive the index.html watchdog's previous rescue reloads
+  try {
+    sessionStorage.removeItem("ab:boot-fix");
+  } catch {
+    /* storage blocked */
+  }
 }
 
 // Material UI theme core: touch ripple (no-op while another core is active).
@@ -69,6 +75,10 @@ new MutationObserver((list) => {
 
 if (!isNativeApp && "serviceWorker" in navigator && location.protocol === "https:") {
   window.addEventListener("load", () => {
-    navigator.serviceWorker.register("/sw.js").catch(() => {});
+    // update() checks for a new worker now instead of at the browser's pace
+    navigator.serviceWorker
+      .register("/sw.js")
+      .then((r) => r.update().catch(() => {}))
+      .catch(() => {});
   });
 }

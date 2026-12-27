@@ -136,6 +136,35 @@
       })();
     </script>
     <div id="root"></div>
+    <!-- Boot watchdog: if the app bundle never arrives (a stale cached page
+         pointing at chunks a new deploy removed), the splash would sit
+         forever. Heal itself: reload once, then drop the service worker
+         and caches and reload cache-busted. Runs even when no JS loads. -->
+    <script>
+      setTimeout(function () {
+        if (!document.getElementById("app-loading")) return;
+        var KEY = "ab:boot-fix", n = 0;
+        try { n = parseInt(sessionStorage.getItem(KEY) || "0", 10) || 0; } catch (e) {}
+        if (n >= 2) return;
+        try { sessionStorage.setItem(KEY, String(n + 1)); } catch (e) {}
+        var bust = function () {
+          location.replace(location.pathname + "?ab=" + Date.now() + location.hash);
+        };
+        if (n === 0) {
+          location.reload();
+          return;
+        }
+        var done = function () { bust(); };
+        if ("serviceWorker" in navigator) {
+          navigator.serviceWorker
+            .getRegistrations()
+            .then(function (rs) { return Promise.all(rs.map(function (r) { return r.unregister(); })); })
+            .then(function () { return window.caches ? caches.keys() : []; })
+            .then(function (ks) { return Promise.all(ks.map(function (k) { return caches.delete(k); })); })
+            .then(done, done);
+        } else done();
+      }, 8000);
+    </script>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

@@ -8,8 +8,8 @@
 // page, your library and offline songs) instead of the browser's error page,
 // the way YouTube does. Music, video and API requests are never touched.
 
-const SHELL = "aurabeats-shell-v1";
-const ASSETS = "aurabeats-assets-v1";
+const SHELL = "aurabeats-shell-v2";
+const ASSETS = "aurabeats-assets-v2";
 const SHELL_URL = "/";
 const MAX_ASSETS = 40;
 
@@ -82,7 +82,9 @@ self.addEventListener("fetch", (event) => {
   event.respondWith(
     (async () => {
       try {
-        const res = await fetch(req);
+        // always revalidate the page: a cached older index.html points at
+        // chunks the new deploy no longer has, which left the splash stuck
+        const res = await fetch(req.url, { cache: "no-cache" });
         // Keep the newest app page for offline reloads (same page for every route).
         if (res.ok && res.headers.get("content-type")?.includes("text/html")) {
           const copy = res.clone();
