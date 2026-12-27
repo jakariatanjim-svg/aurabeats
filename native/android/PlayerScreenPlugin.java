@@ -3,8 +3,12 @@ package dev.pages.aurabeats;
 import android.app.Activity;
 import android.content.Context;
 import android.media.AudioManager;
+import android.os.Build;
 import android.provider.Settings;
+import android.view.View;
 import android.view.Window;
+import android.view.WindowInsets;
+import android.view.WindowInsetsController;
 import android.view.WindowManager;
 
 import com.getcapacitor.JSObject;
@@ -23,6 +27,7 @@ import com.getcapacitor.annotation.CapacitorPlugin;
  * JS: PlayerScreen.get() → { brightness 0..1, volume 0..1 }
  *     PlayerScreen.setBrightness({ value 0..1 })
  *     PlayerScreen.setVolume({ value 0..1 })
+ *     PlayerScreen.setImmersive({ value true/false }) — hide system bars
  *     PlayerScreen.reset()
  */
 @CapacitorPlugin(name = "PlayerScreen")
@@ -104,6 +109,51 @@ public class PlayerScreenPlugin extends Plugin {
     @PluginMethod
     public void reset(PluginCall call) {
         applyBrightness(WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_NONE);
+        call.resolve();
+    }
+
+    /**
+     * Video full screen hides the system bars (status + navigation), like a
+     * proper full-screen video; a swipe from the edge brings them back
+     * transiently. The web fullscreen API alone does not hide them in the
+     * edge-to-edge WebView, so the player asks for immersive mode itself.
+     */
+    @PluginMethod
+    public void setImmersive(PluginCall call) {
+        Boolean v = call.getBoolean("value");
+        if (v == null) {
+            call.reject("value missing");
+            return;
+        }
+        final boolean immersive = v;
+        final Activity act = getActivity();
+        if (act == null) {
+            call.reject("unavailable");
+            return;
+        }
+        act.runOnUiThread(() -> {
+            Window w = act.getWindow();
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                WindowInsetsController c = w.getInsetsController();
+                if (c == null) return;
+                if (immersive) {
+                    c.setSystemBarsBehavior(WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);
+                    c.hide(WindowInsets.Type.systemBars());
+                } else {
+                    c.show(WindowInsets.Type.systemBars());
+                }
+            } else {
+                View decor = w.getDecorView();
+                decor.setSystemUiVisibility(immersive
+                    ? (View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
+                        | View.SYSTEM_UI_FLAG_FULLSCREEN
+                        | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION
+                        | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN
+                        | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION
+                        | View.SYSTEM_UI_FLAG_LAYOUT_STABLE)
+                    : 0);
+            }
+        });
         call.resolve();
     }
 }

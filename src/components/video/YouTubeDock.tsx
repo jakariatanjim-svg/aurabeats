@@ -18,6 +18,7 @@
  *    video doesn't start or seems stuck on an ad.
  */
 import { showVolumeUi } from "@/utils/device";
+import { playerScreen } from "@/services/playerScreen";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type PointerEvent as RPointerEvent } from "react";
 import {
   Check,
@@ -755,13 +756,16 @@ function DockPlayer({ navigate, musicBar }: { navigate: (r: RouteKey) => void; m
   const toggleFs = () => void (fs === "off" ? enterFs() : exitFs());
   useEffect(() => {
     const onChange = () => {
-      if (!fsElement()) setFs((f) => (f === "native" ? "off" : f));
+      const active = !!fsElement();
+      playerScreen.setImmersive(active);
+      if (!active) setFs((f) => (f === "native" ? "off" : f));
     };
     document.addEventListener("fullscreenchange", onChange);
     document.addEventListener("webkitfullscreenchange", onChange);
     return () => {
       document.removeEventListener("fullscreenchange", onChange);
       document.removeEventListener("webkitfullscreenchange", onChange);
+      playerScreen.setImmersive(false);
     };
   }, []);
 

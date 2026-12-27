@@ -876,13 +876,18 @@ export function VideoPlayer({ details, startAt = 0, musicPlaying, onPlayStart, o
   useEffect(() => {
     const onChange = () => {
       const d = document as FsDoc;
-      if (!d.fullscreenElement && !d.webkitFullscreenElement) setFs((f) => (f === "native" ? "off" : f));
+      const active = !!(d.fullscreenElement || d.webkitFullscreenElement);
+      // in the app the web fullscreen API leaves the status/navigation bars
+      // showing — immersive mode hides them until full screen ends
+      playerScreen.setImmersive(active);
+      if (!active) setFs((f) => (f === "native" ? "off" : f));
     };
     document.addEventListener("fullscreenchange", onChange);
     document.addEventListener("webkitfullscreenchange", onChange);
     return () => {
       document.removeEventListener("fullscreenchange", onChange);
       document.removeEventListener("webkitfullscreenchange", onChange);
+      playerScreen.setImmersive(false);
     };
   }, []);
   // Optional (Settings → Video, off by default): turning the phone sideways

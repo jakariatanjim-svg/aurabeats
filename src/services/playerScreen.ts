@@ -10,6 +10,7 @@ interface PlayerScreenNative {
   get(): Promise<{ brightness: number; volume: number }>;
   setBrightness(o: { value: number }): Promise<void>;
   setVolume(o: { value: number }): Promise<void>;
+  setImmersive(o: { value: boolean }): Promise<void>;
   reset(): Promise<void>;
 }
 
@@ -51,5 +52,9 @@ export const playerScreen = {
   setVolume: throttled((v) => void P?.setVolume({ value: v }).catch(() => {})),
   reset(): void {
     void P?.reset().catch(() => {});
+  },
+  /** Full-screen video: hide the system bars (app only; no-op on the web). */
+  setImmersive(on: boolean): void {
+    void P?.setImmersive({ value: on }).catch(() => {});
   },
 };
