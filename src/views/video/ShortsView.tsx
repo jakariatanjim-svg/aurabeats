@@ -656,7 +656,19 @@ function Slide({
       className={cn("group/frame relative overflow-hidden bg-black [container-type:size]", wide ? "aspect-[9/16] h-full w-full rounded-2xl" : "h-full w-full")}
     >
       <div className={wide ? "absolute inset-0" : "absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2"} style={mediaStyle}>
-        <img src={thumb(s)} alt="" loading="lazy" decoding="async" className={cn("absolute inset-0 h-full w-full object-cover", mounted && st.time > 0 && "opacity-0")} />
+        <img
+          src={thumb(s)}
+          alt=""
+          loading="lazy"
+          decoding="async"
+          referrerPolicy="no-referrer"
+          onError={(e) => {
+            const img = e.currentTarget;
+            if (!img.src.includes("hqdefault")) img.src = `https://i.ytimg.com/vi/${s.id}/hqdefault.jpg`;
+            else if (!img.src.includes("mqdefault")) img.src = `https://i.ytimg.com/vi/${s.id}/mqdefault.jpg`;
+          }}
+          className={cn("absolute inset-0 h-full w-full object-cover", mounted && st.time > 0 && "opacity-0")}
+        />
         {mounted && (
           <Player
             ref={handle}

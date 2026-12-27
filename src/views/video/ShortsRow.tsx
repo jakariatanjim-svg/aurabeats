@@ -41,19 +41,32 @@ async function shortsFor(part: number): Promise<ShortItem[]> {
 }
 
 export function ShortTile({ s, list, index, className }: { s: ShortItem; list: ShortItem[]; index: number; className?: string }) {
+  // portrait-first fallbacks: a dead custom thumbnail or one hiccup must
+  // not strand the tile on YouTube's grey placeholder
+  const cands = [
+    ...new Set([
+      `https://i.ytimg.com/vi/${s.id}/oar2.jpg`,
+      s.thumbnail?.startsWith("//") ? `https:${s.thumbnail}` : s.thumbnail,
+      `https://i.ytimg.com/vi/${s.id}/hqdefault.jpg`,
+      `https://i.ytimg.com/vi/${s.id}/mqdefault.jpg`,
+    ]),
+  ].filter((u): u is string => !!u);
+  const [i, setI] = useState(0);
+  useEffect(() => setI(0), [s.id]);
   return (
     <a href={routeToPath("video-shorts")} data-nav="true" onClick={() => openShortsAt(list, index)} className={cn("group block min-w-0", className)}>
       <span className="relative block aspect-[9/16] overflow-hidden rounded-2xl bg-ink/[0.06]">
-        <img
-          src={s.thumbnail ?? `https://i.ytimg.com/vi/${s.id}/oar2.jpg`}
-          alt=""
-          loading="lazy"
-          onError={(e) => {
-            const img = e.currentTarget;
-            if (!img.src.includes("hqdefault")) img.src = `https://i.ytimg.com/vi/${s.id}/hqdefault.jpg`;
-          }}
-          className="h-full w-full object-cover"
-        />
+        {i < cands.length && (
+          <img
+            src={cands[i]}
+            alt=""
+            loading="lazy"
+            decoding="async"
+            referrerPolicy="no-referrer"
+            onError={() => setI((v) => v + 1)}
+            className="h-full w-full object-cover"
+          />
+        )}
       </span>
       {s.title && <span className="mt-2 line-clamp-2 text-[14px] leading-snug font-semibold text-ink">{s.title}</span>}
       {s.views && <span className="mt-0.5 block text-[12px] text-ink3">{s.views}</span>}
