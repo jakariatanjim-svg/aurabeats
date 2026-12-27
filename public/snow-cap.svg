@@ -6,22 +6,22 @@
       <stop offset="0.82" stop-color="#d3ecff"/>
       <stop offset="1" stop-color="#a9d4f5"/>
     </linearGradient>
-    <linearGradient id="rim" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#7dd3fc" stop-opacity="0.55"/>
-      <stop offset="1" stop-color="#38bdf8" stop-opacity="0.15"/>
+    <linearGradient id="shade" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0.55" stop-color="#93c5fd" stop-opacity="0"/>
+      <stop offset="1" stop-color="#93c5fd" stop-opacity="0.5"/>
     </linearGradient>
     <filter id="soft" x="-10%" y="-40%" width="120%" height="180%">
-      <feGaussianBlur stdDeviation="1.4"/>
+      <feGaussianBlur stdDeviation="2.6"/>
     </filter>
     <!-- Chunky powder shelf: fat lobes along the bottom, long pointed
          drips between them (deeper at both corners, so the snow wraps
          the button's corners instead of floating off them). -->
     <path id="body" d="M0 0H400V32C392 28 384 28 376 29C374 34 372 39 369 43C366 47 362 46 361 41C360 36 358 31 352 29C338 34 322 36 308 31C302 29 297 29 291 30C289 35 287 40 284 44C281 47 277 46 276 41C275 36 273 31 267 29C253 34 237 35 223 30C217 28 212 28 206 29C204 34 202 38 199 42C196 45 192 44 191 39C190 34 188 30 182 28C168 33 152 34 138 29C132 27 127 27 121 28C119 33 117 38 114 42C111 45 107 44 106 39C105 34 103 30 97 28C83 32 68 32 55 28C49 26 44 26 38 27C36 32 34 37 31 41C28 45 24 44 23 39C22 34 19 30 13 29C8 30 3 31 0 32Z"/>
   </defs>
-  <!-- icy under-rim peeking beneath the powder lobes -->
-  <use href="#body" transform="translate(0 2.5)" fill="url(#rim)"/>
-  <!-- the powder shelf -->
+  <!-- the powder shelf: one silhouette, shading inside it -->
   <use href="#body" fill="url(#snow)"/>
+  <!-- underside shading within the same shape (no offset layer) -->
+  <use href="#body" fill="url(#shade)"/>
   <!-- soft shade between the drifts -->
   <g fill="#d8ecfb" opacity="0.5" filter="url(#soft)">
     <ellipse cx="152" cy="12" rx="30" ry="13"/>
