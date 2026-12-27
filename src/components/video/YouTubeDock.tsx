@@ -188,6 +188,10 @@ function DockPlayer({ navigate, musicBar }: { navigate: (r: RouteKey) => void; m
   // the video already plays muted because of it.
   const askAt = useRef(0);
   const mutedPlay = useRef(false);
+  // A tap gives our page the permission — the YouTube frame is another origin
+  // and only gets it when the tap lands inside it. This marks the moment of
+  // that attempt, so a sound that stayed away is noticed.
+  const soundCheck = useRef(0);
   const call = useCallback((fn: keyof YTPlayer, ...args: unknown[]): unknown => {
     const p = playerRef.current;
     if (!p || !readyRef.current) return undefined;
@@ -363,6 +367,7 @@ function DockPlayer({ navigate, musicBar }: { navigate: (r: RouteKey) => void; m
     ranWithSound.current = false;
     askAt.current = 0;
     mutedPlay.current = false;
+    soundCheck.current = 0;
     call("loadVideoById", { videoId: d.id!, startSeconds: Math.floor(d.startAt) });
   }, [d.claim, d.id, d.startAt, call]);
 
@@ -403,6 +408,7 @@ function DockPlayer({ navigate, musicBar }: { navigate: (r: RouteKey) => void; m
       // only a video that should be playing is started again
       if (wantPlay.current && call("getPlayerState") !== YTState.PLAYING) call("playVideo");
       unmutedAt.current = Date.now();
+      soundCheck.current = Date.now();
       setMuted(false);
       setNeedsUnmute(false);
     };
@@ -462,7 +468,16 @@ function DockPlayer({ navigate, musicBar }: { navigate: (r: RouteKey) => void; m
         if (ifr && document.activeElement === ifr) passDone();
       }, 0);
     window.addEventListener("blur", onBlur);
-    return () => window.removeEventListener("blur", onBlur);
+    // the tap never landed inside YouTube's frame: take our controls back
+    const giveBack = setTimeout(() => {
+      passRef.current = false;
+      setPassThrough(false);
+      setNeedsUnmute(true);
+    }, 8000);
+    return () => {
+      clearTimeout(giveBack);
+      window.removeEventListener("blur", onBlur);
+    };
   }, [passThrough, passDone]);
   const adRef = useRef(false);
   const startedRef = useRef(false);
@@ -580,6 +595,20 @@ function DockPlayer({ navigate, musicBar }: { navigate: (r: RouteKey) => void; m
           }
         } else {
           askAt.current = 0;
+        }
+      }
+      // The tap gave our page the permission, but the YouTube frame is
+      // another origin: it only gets it when the tap lands inside it. When
+      // the sound stayed away, the next tap has to go to YouTube's own
+      // player. A refused sound stops the video, that is its sign.
+      if (soundCheck.current && now - soundCheck.current > 900) {
+        soundCheck.current = 0;
+        if (wantPlay.current && s === YTState.PAUSED) {
+          setNeedsUnmute(true);
+          if (!passRef.current && !passTried.current) {
+            passRef.current = true;
+            setPassThrough(true);
+          }
         }
       }
       // 2) Start one when the video froze with sound on: "playing" but the clock
@@ -773,6 +802,7 @@ function DockPlayer({ navigate, musicBar }: { navigate: (r: RouteKey) => void; m
   const unmute = useCallback(() => {
     call("unMute");
     unmuteAt.current = Date.now();
+    soundCheck.current = Date.now();
     if (volume === 0) {
       call("setVolume", 60);
       setVolumeState(60);
