@@ -1,4 +1,4 @@
-import { memo, useEffect, useState, useSyncExternalStore } from "react";
+import { Fragment, memo, useEffect, useState, useSyncExternalStore } from "react";
 import {
   Bookmark,
   ChevronDown,
@@ -146,6 +146,7 @@ export const Sidebar = memo(function Sidebar({
   const [name, setName] = useState("");
   const [youOpen, setYouOpen] = useState(true);
   const [moreOpen, setMoreOpen] = useState(false);
+  const [subsOpen, setSubsOpen] = useState(true);
   const pins = useSyncExternalStore(subscribePins, getPins, getPins);
   useEffect(() => {
     if (video) refreshPins();
@@ -230,54 +231,65 @@ export const Sidebar = memo(function Sidebar({
             {(collapsed || youOpen) && (
               <div className={cn("space-y-0.5", collapsed && "space-y-1")}>
                 {VIDEO_YOU.map((item) => (
-                  <NavItemButton
-                    key={item.key}
-                    item={item}
-                    active={route === item.key}
-                    collapsed={collapsed}
-                    onNavigate={onNavigate}
-                  />
-                ))}
-                {!collapsed && pins.length > 0 && (
-                  <div className="space-y-0.5 border-t border-line pt-2">
-                    <p className="flex items-center gap-1 px-3 py-1 text-[10px] font-medium text-ink3">
-                      <Pin className="h-3 w-3" /> Pinned
-                    </p>
-                    {pins.map((p) => (
-                      <div key={p.id} className="flex items-center gap-0.5 pr-1">
-                        <button
-                          type="button"
-                          onClick={() => {
-                            // The library screen consumes this and opens the
-                            // pinned playlist (or tab) directly.
-                            requestPinOpen(p.id);
-                            onNavigate("video-playlists");
-                          }}
-                          data-active={route === "video-playlists" ? "true" : undefined}
-                          className={cn(
-                            "ab-nav-item focus-ring flex min-w-0 flex-1 items-center gap-2 rounded-xl px-2 py-1.5 text-left transition-colors duration-150 hover:bg-ink/[0.06]",
-                            route === "video-playlists" && "bg-ink/[0.08]",
-                          )}
-                        >
-                          <Pin className="h-3.5 w-3.5 shrink-0 text-ink3" />
-                          <span className="min-w-0 flex-1 truncate text-xs font-semibold text-ink2">{p.title}</span>
-                        </button>
-                        <button
-                          type="button"
-                          aria-label={`Unpin ${p.title}`}
-                          onClick={() => togglePin(p.id, p.title)}
-                          className="cursor-pointer rounded-full p-1 text-ink3 hover:text-ink"
-                        >
-                          <PinOff className="h-3 w-3" />
-                        </button>
+                  <Fragment key={item.key}>
+                    <NavItemButton
+                      item={item}
+                      active={route === item.key}
+                      collapsed={collapsed}
+                      onNavigate={onNavigate}
+                    />
+                    {/* pinned videos sit right under Playlists, above Watch later */}
+                    {item.key === "video-playlists" && !collapsed && pins.length > 0 && (
+                      <div className="mt-0.5 mb-1 space-y-0.5">
+                        <p className="flex items-center gap-1 px-3 py-1 text-[10px] font-medium text-ink3">
+                          <Pin className="h-3 w-3" /> Pinned
+                        </p>
+                        {pins.map((p) => (
+                          <div key={p.id} className="flex items-center gap-0.5 pr-1">
+                            <button
+                              type="button"
+                              onClick={() => {
+                                // The library screen consumes this and opens the
+                                // pinned playlist (or tab) directly.
+                                requestPinOpen(p.id);
+                                onNavigate("video-playlists");
+                              }}
+                              data-active={route === "video-playlists" ? "true" : undefined}
+                              className={cn(
+                                "ab-nav-item focus-ring flex min-w-0 flex-1 items-center gap-2 rounded-xl px-2 py-1.5 text-left transition-colors duration-150 hover:bg-ink/[0.06]",
+                                route === "video-playlists" && "bg-ink/[0.08]",
+                              )}
+                            >
+                              <Pin className="h-3.5 w-3.5 shrink-0 text-ink3" />
+                              <span className="min-w-0 flex-1 truncate text-xs font-semibold text-ink2">{p.title}</span>
+                            </button>
+                            <button
+                              type="button"
+                              aria-label={`Unpin ${p.title}`}
+                              onClick={() => togglePin(p.id, p.title)}
+                              className="cursor-pointer rounded-full p-1 text-ink3 hover:text-ink"
+                            >
+                              <PinOff className="h-3 w-3" />
+                            </button>
+                          </div>
+                        ))}
                       </div>
-                    ))}
-                  </div>
-                )}
+                    )}
+                  </Fragment>
+                ))}
                 {!collapsed && follows.length > 0 && (
                   <div className="space-y-0.5 border-t border-line pt-2">
-                    <p className="px-3 py-1 text-[10px] font-medium text-ink3">{session ? "Subscriptions" : "Channels you follow"}</p>
-                    {follows.slice(0, 12).map((c) => (
+                    <button
+                      type="button"
+                      onClick={() => setSubsOpen((o) => !o)}
+                      aria-expanded={subsOpen}
+                      className="flex w-full cursor-pointer items-center gap-1 rounded-lg px-3 py-1 text-[10px] font-medium text-ink3 transition-colors hover:bg-ink/[0.06] hover:text-ink"
+                    >
+                      <span className="flex-1 text-left">{session ? "Subscriptions" : "Channels you follow"}</span>
+                      <ChevronDown className={cn("h-3.5 w-3.5 transition-transform", !subsOpen && "-rotate-90")} />
+                    </button>
+                    {subsOpen &&
+                      follows.slice(0, 12).map((c) => (
                       <button
                         key={c.id}
                         type="button"
