@@ -373,18 +373,35 @@ export function NativeShort({ id, muted, volume = 1, onState, ref }: ShortPlayer
     // two players (fallback only): the picture follows the sound; if either
     // has to wait for data, the other waits too instead of running ahead
     let heldForPicture = false;
-    const onSoundWait = () => dual && el.pause();
+    // brief stalls are normal while loading: hold the other player only
+    // if the wait lasts, instead of pausing on every hiccup
+    let soundWaitTimer: ReturnType<typeof setTimeout> | undefined;
+    let pictureWaitTimer: ReturnType<typeof setTimeout> | undefined;
+    const onSoundWait = () => {
+      if (!dual) return;
+      clearTimeout(soundWaitTimer);
+      soundWaitTimer = setTimeout(() => {
+        if (dual && !m0?.paused) el.pause();
+      }, 700);
+    };
     const onSoundPlaying = () => {
+      clearTimeout(soundWaitTimer);
       if (!dual || !m0) return;
       if (Math.abs(el.currentTime - m0.currentTime) > 0.15) el.currentTime = m0.currentTime;
       el.play().catch(() => {});
     };
     const onPictureWait = () => {
       if (!dual || !m0 || m0.paused) return;
-      heldForPicture = true;
-      m0.pause();
+      clearTimeout(pictureWaitTimer);
+      pictureWaitTimer = setTimeout(() => {
+        if (dual && m0 && !m0.paused) {
+          heldForPicture = true;
+          m0.pause();
+        }
+      }, 700);
     };
     const onPictureReady = () => {
+      clearTimeout(pictureWaitTimer);
       if (!heldForPicture || !m0) return;
       heldForPicture = false;
       void m0.play().catch(() => {});
@@ -427,6 +444,8 @@ export function NativeShort({ id, muted, volume = 1, onState, ref }: ShortPlayer
       alive = false;
       retry();
       clearInterval(timer);
+      clearTimeout(soundWaitTimer);
+      clearTimeout(pictureWaitTimer);
       m0?.removeEventListener("ended", onEnd);
       m0?.removeEventListener("loadedmetadata", onMeta);
       if (m0) {
