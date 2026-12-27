@@ -654,7 +654,7 @@ function DockPlayer({ navigate, musicBar }: { navigate: (r: RouteKey) => void; m
     } catch {
       /* not ready yet */
     }
-  }, [synced]);
+  }, [synced, ready]);
 
   // Repeat: the same video again and again; stays on across videos until
   // the page is closed.
