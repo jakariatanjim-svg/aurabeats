@@ -64,6 +64,7 @@ import { EndScreen } from "./EndScreen";
 import { ChapterMarks, SeekPreview } from "./SeekPreview";
 import { autoHeight, dataCap, makePlan, pickQuality, type Plan } from "./streams";
 import { attachHls } from "./hls";
+import { routeToPath } from "@/routes";
 import { heldTooSoon } from "@/utils/keyRepeat";
 
 const SPEEDS = [0.25, 0.5, 0.75, 1, 1.25, 1.5, 1.75, 2, 3, 4];
@@ -92,6 +93,8 @@ export interface VideoPlayerProps {
   /** the video that comes next (end screen: Next / autoplay countdown) */
   next?: VideoItem | null;
   onNext?: () => void;
+  /** suggestion videos for the ended grid (older YouTube end screen) */
+  suggestions?: VideoItem[];
 }
 
 type FsDoc = Document & { webkitFullscreenElement?: Element; webkitExitFullscreen?: () => Promise<void> };
@@ -111,7 +114,7 @@ const mediaErr = (el: HTMLMediaElement) => {
   return e ? ` (code ${e.code}${e.message ? `: ${e.message.slice(0, 80)}` : ""})` : "";
 };
 
-export function VideoPlayer({ details, startAt = 0, musicPlaying, onPlayStart, onTime, onEnded, onFatal, mini = false, onDrag, onAspect, onTheater, onMini, next, onNext }: VideoPlayerProps) {
+export function VideoPlayer({ details, startAt = 0, musicPlaying, onPlayStart, onTime, onEnded, onFatal, mini = false, onDrag, onAspect, onTheater, onMini, next, onNext, suggestions }: VideoPlayerProps) {
   // dubbed videos: which language track plays (null = the original)
   const [audioTrack, setAudioTrack] = useState<string | null>(null);
   const plan: Plan | null = useMemo(() => makePlan(details.streams, audioTrack), [details.streams, audioTrack]);
@@ -1386,6 +1389,9 @@ export function VideoPlayer({ details, startAt = 0, musicPlaying, onPlayStart, o
   // (phones: the end screen stands alone until tapped, like the YouTube app)
   const showUi = !mini && !inPip && (controls || chaptersOpen || (!playing && !(ended && touchUi)));
   const curChapter = chapterAt(extras.chapters, scrub ?? time);
+  // the creator's own end-screen elements, in their time window
+  const activeEnds = extras.ends.filter((e) => time >= e.start && (e.end <= 0 || time <= e.end));
+  const endSuggestions = (suggestions ?? []).filter((v) => v.id !== details.id).slice(0, 8);
 
   return (
     <div
@@ -1532,9 +1538,39 @@ export function VideoPlayer({ details, startAt = 0, musicPlaying, onPlayStart, o
         )}
       </div>
 
+      {/* the creator's end-screen elements (shown only when they added
+          any): picture, channel, playlist or link, where they placed it */}
+      {!ended &&
+        !mini &&
+        !inPip &&
+        activeEnds.map((e, i) => {
+          const isApp = e.kind !== "link";
+          const href = e.kind === "video" ? routeToPath(`watch:${e.target}`) : e.kind === "channel" ? routeToPath(`channel:${e.target}`) : e.kind === "playlist" ? routeToPath(`playlist:${e.target}`) : e.target;
+          const img = e.image ?? (e.kind === "video" ? `https://i.ytimg.com/vi/${e.target}/hqdefault.jpg` : "");
+          return (
+            <a
+              key={i}
+              href={href}
+              {...(isApp ? { "data-nav": "true" } : { target: "_blank", rel: "noreferrer" })}
+              onPointerDown={(ev) => ev.stopPropagation()}
+              aria-label={e.title}
+              className="group/end absolute z-[5] block animate-fade-in overflow-hidden rounded-lg bg-black/70 shadow-2xl ring-1 ring-white/25 transition hover:ring-2 hover:ring-white"
+              style={{ left: `${e.left * 100}%`, top: `${e.top * 100}%`, width: `${e.width * 100}%`, aspectRatio: `${e.aspect} / 1` }}
+            >
+              {img ? (
+                <img src={img} alt="" loading="lazy" className="absolute inset-0 h-full w-full object-cover transition duration-300 group-hover/end:scale-105" />
+              ) : null}
+              <span className="absolute inset-x-0 bottom-0 line-clamp-2 bg-gradient-to-t from-black/85 to-transparent px-2 pt-4 pb-1.5 text-left text-[11px] leading-snug font-semibold text-white">
+                {e.title}
+              </span>
+            </a>
+          );
+        })}
+
       {ended && !mini && !inPip && !details.live && (
         <EndScreen
           next={next}
+          suggestions={endSuggestions}
           autoplay={autoplay && !loop && !!onNext}
           touch={touchUi}
           onReplay={() => {

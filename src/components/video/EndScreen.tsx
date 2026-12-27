@@ -10,6 +10,7 @@ import { Play, RotateCcw, SkipForward } from "lucide-react";
 import { cn } from "@/utils/cn";
 import { formatTime } from "@/utils/format";
 import type { VideoItem } from "@/services/video/types";
+import { routeToPath } from "@/routes";
 
 const stop = {
   onPointerDown: (e: React.PointerEvent) => e.stopPropagation(),
@@ -36,6 +37,7 @@ function RoundBtn({ label, onClick, children, big }: { label: string; onClick: (
 
 export function EndScreen({
   next,
+  suggestions,
   autoplay,
   onReplay,
   onNext,
@@ -43,6 +45,8 @@ export function EndScreen({
   touch,
 }: {
   next: VideoItem | null | undefined;
+  /** older YouTube style: a grid of suggestions over the player */
+  suggestions?: VideoItem[];
   /** count down and play the next video by itself */
   autoplay: boolean;
   onReplay: () => void;
@@ -80,6 +84,59 @@ export function EndScreen({
             <SkipForward className="h-5 w-5 fill-current" />
           </RoundBtn>
         )}
+      </div>
+    );
+  }
+
+  // suggestions grid over the player (the older YouTube end screen):
+  // tap any of them to go there; autoplay still counts down to `next`
+  const grid = (suggestions ?? []).slice(0, 8);
+  if (grid.length) {
+    return (
+      <div className="absolute inset-0 z-[6] flex animate-fade-in flex-col overflow-hidden bg-black/85 [container-type:size]" {...stop}>
+        {next?.thumbnail && <img src={next.thumbnail} alt="" className="absolute inset-0 h-full w-full scale-110 object-cover opacity-20 blur-2xl" />}
+        <div className="relative flex items-center justify-between gap-2 px-[4cqw] pt-[3.5cqh]">
+          <p className="text-[clamp(0.7rem,4cqh,0.85rem)] font-semibold text-white/75">
+            {left !== null ? (
+              <>
+                Up next in <span className="font-semibold text-white tabular-nums">{left}</span>
+              </>
+            ) : (
+              "Up next"
+            )}
+          </p>
+          <div className="flex shrink-0 items-center gap-2">
+            {left !== null && (
+              <button type="button" onClick={() => setLeft(null)} className="rounded-full bg-white/15 px-3.5 py-1.5 text-[clamp(0.7rem,3.6cqh,0.85rem)] font-bold text-white transition hover:bg-white/25">
+                Cancel
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={onReplay}
+              className="flex items-center gap-1.5 rounded-full bg-white/15 px-3.5 py-1.5 text-[clamp(0.7rem,3.6cqh,0.85rem)] font-bold text-white transition hover:bg-white/25"
+            >
+              <RotateCcw className="h-3.5 w-3.5" /> Replay
+            </button>
+          </div>
+        </div>
+        <div className="relative grid min-h-0 flex-1 grid-cols-2 content-start gap-[2.5cqw] overflow-y-auto px-[4cqw] py-[3cqh] sm:grid-cols-4">
+          {grid.map((v) => (
+            <a key={v.id} href={routeToPath(`watch:${v.id}`)} data-nav="true" className="group/sug block min-w-0" aria-label={v.title}>
+              <span className="relative block aspect-video overflow-hidden rounded-lg bg-black ring-1 ring-white/20 transition group-hover/sug:ring-2 group-hover/sug:ring-white">
+                {v.thumbnail && <img src={v.thumbnail} alt="" loading="lazy" className="h-full w-full object-cover transition duration-300 group-hover/sug:scale-105" />}
+                {next && v.id === next.id && (
+                  <span className="absolute top-1.5 left-1.5 rounded bg-accent px-1.5 py-px text-[10px] font-bold text-black">NEXT</span>
+                )}
+                {v.duration > 0 && (
+                  <span className="absolute right-1.5 bottom-1.5 rounded bg-black/80 px-1 py-px text-[11px] font-bold tabular-nums">{formatTime(v.duration)}</span>
+                )}
+              </span>
+              <span className="mt-1 line-clamp-2 text-[clamp(0.65rem,3.4cqh,0.8rem)] leading-snug font-semibold text-white">{v.title}</span>
+              {v.author && <span className="block truncate text-[clamp(0.6rem,3cqh,0.72rem)] text-white/60">{v.author}</span>}
+            </a>
+          ))}
+        </div>
       </div>
     );
   }

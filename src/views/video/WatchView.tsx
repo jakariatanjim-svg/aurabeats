@@ -345,6 +345,7 @@ export function WatchView({ id, onNavigate }: { id: string; onNavigate: (r: Rout
               onFatal={onFatal}
               next={upNext}
               onNext={playNext}
+              suggestions={related ?? []}
               mini={mini}
               onDrag={(ph, dy, v) => layerRefs.drag?.(ph, dy, v)}
               onAspect={onAspect}
