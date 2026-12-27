@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 24" preserveAspectRatio="none">
+  <defs>
+    <linearGradient id="drape" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffffff"/>
+      <stop offset="0.55" stop-color="#f4fbff"/>
+      <stop offset="0.85" stop-color="#e0f2fe"/>
+      <stop offset="1" stop-color="#c3e3fa"/>
+    </linearGradient>
+    <linearGradient id="cold" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#7dd3fc" stop-opacity="0.5"/>
+      <stop offset="1" stop-color="#38bdf8" stop-opacity="0.14"/>
+    </linearGradient>
+    <filter id="soft" x="-10%" y="-30%" width="120%" height="160%">
+      <feGaussianBlur stdDeviation="1.2"/>
+    </filter>
+  </defs>
+  <!-- soft cold shadow the snow casts on the glass underneath -->
+  <path d="M0 0H400V12Q396 18 384 17Q372 23 356 16Q348 12 340 12Q328 22 308 15Q300 11 292 11Q280 23 258 16Q250 12 242 12Q230 19 212 13Q204 10 196 10Q184 22 162 16Q154 12 146 12Q134 19 116 13Q108 10 100 10Q88 21 66 15Q58 12 50 12Q40 18 24 14Q14 13 0 12Z" transform="translate(0 2.4)" fill="#0c4a6e" opacity="0.3" filter="url(#soft)"/>
+  <!-- icy under-rim peeking beneath the powder -->
+  <path d="M0 0H400V12Q396 18 384 17Q372 23 356 16Q348 12 340 12Q328 22 308 15Q300 11 292 11Q280 23 258 16Q250 12 242 12Q230 19 212 13Q204 10 196 10Q184 22 162 16Q154 12 146 12Q134 19 116 13Q108 10 100 10Q88 21 66 15Q58 12 50 12Q40 18 24 14Q14 13 0 12Z" transform="translate(0 1.2)" fill="url(#cold)"/>
+  <!-- the powder itself: chunky rounded snow resting on the edge -->
+  <path d="M0 0H400V12Q396 18 384 17Q372 23 356 16Q348 12 340 12Q328 22 308 15Q300 11 292 11Q280 23 258 16Q250 12 242 12Q230 19 212 13Q204 10 196 10Q184 22 162 16Q154 12 146 12Q134 19 116 13Q108 10 100 10Q88 21 66 15Q58 12 50 12Q40 18 24 14Q14 13 0 12Z" fill="url(#drape)"/>
+  <!-- melting drips -->
+  <path d="M118 13C116 20 117.5 24 119 24C120.5 24 121 19 120 13Z" fill="#eaf6ff"/>
+  <path d="M268 15C266 22 268 24 269.5 24C271 24 271.5 20 270 15Z" fill="#e2f2fe"/>
+  <!-- powder grains -->
+  <circle cx="60" cy="16" r="1.4" fill="#ffffff" opacity="0.9"/>
+  <circle cx="196" cy="17" r="1.2" fill="#ffffff" opacity="0.85"/>
+  <circle cx="330" cy="16" r="1.3" fill="#ffffff" opacity="0.9"/>
+  <!-- gloss along the top edge -->
+  <rect x="0" y="0" width="400" height="1.8" fill="#ffffff" opacity="0.9"/>
+</svg>
