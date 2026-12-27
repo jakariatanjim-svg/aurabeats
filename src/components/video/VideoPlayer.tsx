@@ -203,6 +203,8 @@ export function VideoPlayer({ details, startAt = 0, musicPlaying, onPlayStart, o
 
   const wantPlay = useRef(true);
   const started = useRef(false);
+  /** last resume moment: a `waiting` right after it must not pause the sound */
+  const resumedAt = useRef(0);
   const hideTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const badQualities = useRef(new Set<number>());
   const lastTap = useRef(0);
@@ -280,11 +282,14 @@ export function VideoPlayer({ details, startAt = 0, musicPlaying, onPlayStart, o
     const v = videoRef.current;
     try {
       if (dual && a) {
+        resumedAt.current = Date.now();
         await a.play();
-        if (v && v.getAttribute("src")) {
+        // seek the picture only when it really drifted: seeking on every
+        // resume made it stall, which paused the sound, which sought again
+        if (v && v.getAttribute("src") && Math.abs(v.currentTime - a.currentTime) > 0.3) {
           v.currentTime = a.currentTime;
-          void v.play().catch(() => {});
         }
+        if (v && v.getAttribute("src")) void v.play().catch(() => {});
       } else if (v) {
         await v.play();
       }
@@ -463,6 +468,12 @@ export function VideoPlayer({ details, startAt = 0, musicPlaying, onPlayStart, o
     if (!a || !v) return;
 
     const onVideoWaiting = () => {
+      // just resumed: the picture needs a moment to get data again — let it
+      // catch up under the sound instead of pausing both into a loop
+      if (Date.now() - resumedAt.current < 1500) {
+        setBuffering(true);
+        return;
+      }
       // just re-synced (back from another tab / a catch-up jump): the picture
       // freezes for a moment while the sound goes on, like YouTube — no stop
       if (Date.now() - resync.current < 5000) return;
@@ -472,11 +483,12 @@ export function VideoPlayer({ details, startAt = 0, musicPlaying, onPlayStart, o
         setBuffering(true);
       }
     };
-    // after a stall, go on only with a few seconds of picture ready — going
-    // on with a sliver of it gave the stop-and-go stutter
+    // after a stall, go on only with a couple of seconds of picture ready —
+    // a sliver gave stop-and-go, four seconds kept the sound paused while
+    // the buffer refilled and the resume looped
     const onVideoReady = () => {
       if (!wantPlay.current || !a.paused || !started.current) return;
-      if (v.readyState >= 4 || loadedTo(v) - v.currentTime >= 4 || loadedTo(v) >= (v.duration || Infinity) - 0.5) void a.play().catch(() => {});
+      if (v.readyState >= 4 || loadedTo(v) - v.currentTime >= 2 || loadedTo(v) >= (v.duration || Infinity) - 0.5) void a.play().catch(() => {});
     };
     const onVideoLoaded = () => {
       v.currentTime = a.currentTime;
@@ -527,7 +539,7 @@ export function VideoPlayer({ details, startAt = 0, musicPlaying, onPlayStart, o
       } else if (v.playbackRate !== a.playbackRate) {
         v.playbackRate = a.playbackRate;
       }
-      if (v.paused && wantPlay.current && !videoHeld.current) void v.play().catch(() => {});
+      if (v.paused && wantPlay.current && !videoHeld.current && v.readyState >= 2) void v.play().catch(() => {});
     }, 250);
 
     return () => {
