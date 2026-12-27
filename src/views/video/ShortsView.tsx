@@ -269,7 +269,12 @@ export function ShortsView() {
       )}
     >
       <div ref={box} onScroll={onScroll} className="h-full snap-y snap-mandatory overflow-y-auto overscroll-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-        {items.map((s, i) => (
+        {items.map((s, i) =>
+          // Only the playing Short and its neighbours are real slides;
+          // the rest are empty full-height placeholders. Rendering
+          // every slide meant every thumbnail (and every button row)
+          // loaded at once — wasted network, CPU and phone heat.
+          Math.abs(i - active) <= 1 || i === shown ? (
           <Slide
             key={s.id}
             s={s}
@@ -291,7 +296,10 @@ export function ShortsView() {
             seekFx={i === active ? seekFx : null}
             onSeek={seek}
           />
-        ))}
+          ) : (
+            <section key={s.id} aria-hidden="true" className="h-full snap-start snap-always" />
+          ),
+        )}
         {!items.length && (busy || !ended) && (
           <div className="flex h-full items-center justify-center">
             <Spinner />
@@ -624,7 +632,7 @@ function Slide({
       className={cn("group/frame relative overflow-hidden bg-black [container-type:size]", wide ? "aspect-[9/16] h-full w-full rounded-2xl" : "h-full w-full")}
     >
       <div className={wide ? "absolute inset-0" : "absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2"} style={mediaStyle}>
-        <img src={thumb(s)} alt="" className={cn("absolute inset-0 h-full w-full object-cover", mounted && st.time > 0 && "opacity-0")} />
+        <img src={thumb(s)} alt="" loading="lazy" decoding="async" className={cn("absolute inset-0 h-full w-full object-cover", mounted && st.time > 0 && "opacity-0")} />
         {mounted && (
           <Player
             ref={handle}
