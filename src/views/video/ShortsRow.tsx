@@ -11,6 +11,7 @@ import { ShortsSource, openShortsAt, type ShortItem } from "@/services/yt/shorts
 import { ytSession } from "@/services/yt/session";
 import { routeToPath } from "@/routes";
 import { cn } from "@/utils/cn";
+import { fraction, useWatchProgress } from "@/services/video/progress";
 
 const PER_SHELF = 18;
 
@@ -53,6 +54,9 @@ export function ShortTile({ s, list, index, className }: { s: ShortItem; list: S
   ].filter((u): u is string => !!u);
   const [i, setI] = useState(0);
   useEffect(() => setI(0), [s.id]);
+  // how much of this Short was watched
+  const watched = useWatchProgress(s.id);
+  const bar = fraction(watched, 0);
   return (
     <a href={routeToPath("video-shorts")} data-nav="true" onClick={() => openShortsAt(list, index)} className={cn("group block min-w-0", className)}>
       <span className="relative block aspect-[9/16] overflow-hidden rounded-2xl bg-ink/[0.06]">
@@ -66,6 +70,12 @@ export function ShortTile({ s, list, index, className }: { s: ShortItem; list: S
             onError={() => setI((v) => v + 1)}
             className="h-full w-full object-cover"
           />
+        )}
+        {/* the red bar: how much of this Short was watched */}
+        {bar > 0.005 && bar < 0.98 && (
+          <span className="absolute inset-x-0 bottom-0 h-1 bg-white/30">
+            <span className="block h-full bg-red-600" style={{ width: `${Math.min(100, bar * 100)}%` }} />
+          </span>
         )}
       </span>
       {s.title && <span className="mt-2 line-clamp-2 text-[14px] leading-snug font-semibold text-ink">{s.title}</span>}

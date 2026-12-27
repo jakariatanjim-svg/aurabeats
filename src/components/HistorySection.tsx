@@ -115,12 +115,20 @@ export function HistorySection() {
             {tab === "watch" &&
               watched.slice(0, all ? undefined : PAGE).map((v) => (
                 <a key={v.id} href={routeToPath(`watch:${v.id}`)} data-nav="true" className={rowCls}>
-                  <img
-                    src={`https://i.ytimg.com/vi/${v.id}/mqdefault.jpg`}
-                    alt=""
-                    loading="lazy"
-                    className="h-10 w-[4.5rem] shrink-0 rounded-lg bg-ink/10 object-cover"
-                  />
+                  <span className="relative h-10 w-[4.5rem] shrink-0">
+                    <img
+                      src={`https://i.ytimg.com/vi/${v.id}/mqdefault.jpg`}
+                      alt=""
+                      loading="lazy"
+                      className="h-10 w-[4.5rem] rounded-lg bg-ink/10 object-cover"
+                    />
+                    {/* the red bar: how much of it was watched */}
+                    {v.duration > 0 && v.position > 0 && v.position < v.duration - 15 && (
+                      <span className="absolute inset-x-0 bottom-0 h-[3px] bg-white/40">
+                        <span className="block h-full bg-red-600" style={{ width: `${Math.min(100, (v.position / v.duration) * 100)}%` }} />
+                      </span>
+                    )}
+                  </span>
                   <span className="min-w-0 flex-1">
                     <span className="block truncate text-[14px] font-semibold text-ink">{v.title}</span>
                     <span className="block truncate text-[11px] text-ink3">

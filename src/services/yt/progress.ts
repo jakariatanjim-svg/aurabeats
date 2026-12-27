@@ -10,7 +10,8 @@ import { useEffect } from "react";
 import { watchProgress, type ProgressEntry } from "@/services/video/progress";
 import { findAll, isObj, parseDuration, text } from "./parse";
 import { call, useYtSession } from "./session";
-import { useExtension } from "./extension";
+import { extension, extensionRequest, useExtension } from "./extension";
+import { WEB_CLIENT } from "./transport";
 
 /** Reads YouTube's own progress out of a history response. */
 export function parseAccountProgress(root: unknown): ProgressEntry[] {
@@ -52,10 +53,29 @@ export function parseAccountProgress(root: unknown): ProgressEntry[] {
   return out;
 }
 
+/**
+ * The account's history: through the signed-in session, or — on the website
+ * — through the extension, which holds the browser's own YouTube sign-in
+ * (so the bars are there even before the account was added here).
+ */
+async function readHistory(): Promise<unknown> {
+  const s = ytSession();
+  if (s) return call("browse", { browseId: "FEhistory" });
+  if (!extension.get().connected) throw new Error("not signed in");
+  const res = await extensionRequest({
+    url: "https://www.youtube.com/youtubei/v1/browse?prettyPrint=false",
+    method: "POST",
+    body: JSON.stringify({ context: { client: WEB_CLIENT }, browseId: "FEhistory" }),
+    headers: { "X-Youtube-Client-Name": "1", "X-Youtube-Client-Version": WEB_CLIENT.clientVersion },
+    authUser: "0",
+  });
+  if (res.status >= 400) throw new Error(`YouTube answered ${res.status}`);
+  return JSON.parse(res.body || "{}");
+}
+
 /** One round: the account's history and the bars it keeps. */
 export async function readAccountProgress(): Promise<ProgressEntry[]> {
-  const r = await call("browse", { browseId: "FEhistory" });
-  return parseAccountProgress(r);
+  return parseAccountProgress(await readHistory());
 }
 
 let lastRound = 0;
@@ -86,10 +106,11 @@ export function useAccountProgressSync(): void {
   const session = useYtSession();
   const ext = useExtension();
   const key = session?.key ?? null;
+  const connected = ext.connected;
   useEffect(() => {
-    if (!key) return;
+    if (!key && !connected) return;
     void syncAccountProgress(true);
     const t = setInterval(() => void syncAccountProgress(), 5 * 60_000);
     return () => clearInterval(t);
-  }, [key, ext.connected]);
+  }, [key, connected]);
 }
