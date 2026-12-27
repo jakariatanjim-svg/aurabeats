@@ -4,7 +4,7 @@
  */
 import { Fragment, useEffect, useMemo, useState, useSyncExternalStore, type ReactNode } from "react";
 import { ArrowLeft, Bookmark, Clock, ListVideo, Pin, PinOff, Play, Plus, Shuffle, ThumbsUp, UserRound, X } from "lucide-react";
-import { clearPinOpen, getPinOpen, getPins, togglePin, subscribePinOpen, subscribePins, type PinId } from "@/services/yt/pins";
+import { clearPinOpen, getPinOpen, getPins, refreshPins, togglePin, subscribePinOpen, subscribePins, type PinId } from "@/services/yt/pins";
 import { hidesOtherReligious, useReligiousFilter } from "@/utils/religious";
 import { useVideoLibrary } from "@/hooks/useVideoLibrary";
 import { dropYtLists, useYtPaged } from "@/hooks/useYtPaged";
