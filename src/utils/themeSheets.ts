@@ -1,8 +1,11 @@
 /**
- * Material UI and Liquid Glass each live in their own stylesheet. Only the
- * active look is switched on; the other is prepared once the app is idle
- * and then sleeps (media="not all": parsed and ready, but never matched or
- * painted). Switching is instant, yet a slow phone never runs both at once.
+ * Material UI and Liquid Glass each live in their own stylesheet. Both stay
+ * loaded (the inactive one is prepared once the app is idle, so first paint
+ * only pays for the active look), and every rule in both sheets is scoped
+ * under [data-theme="material"] or [data-theme="liquid"] on <html> — so
+ * only the active look ever matches, and switching is just the attribute.
+ * (Sheets used to sleep via media="not all"; that left the wrong look
+ * showing in some WebViews, so the attribute scoping carries it alone.)
  */
 import materialCss from "@/themes/material.css?inline";
 import liquidCss from "@/themes/liquid.css?inline";
@@ -18,7 +21,6 @@ function sheet(name: ThemeName): HTMLStyleElement {
   if (!el) {
     el = document.createElement("style");
     el.dataset.theme = name;
-    el.media = "not all";
     el.textContent = CSS[name];
     document.head.appendChild(el);
     sheets[name] = el;
@@ -28,9 +30,11 @@ function sheet(name: ThemeName): HTMLStyleElement {
 
 export function applyThemeSheet(name: ThemeName): void {
   if (active === name) return;
-  sheet(name).media = "all";
-  if (active) sheet(active).media = "not all"; // the previous look sleeps
+  sheet(name); // make sure the look being switched to is loaded
   active = name;
+  // The attribute is what actually picks the look (all rules are scoped by
+  // it), so set it here together with the sheet — never one without the other.
+  document.documentElement.dataset.theme = name;
   glassLight(name === "liquid");
   if (idleQueued) return;
   idleQueued = true;

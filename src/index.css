@@ -4,7 +4,7 @@
 /* ==========================================================================
    AuraBeats — Theme Engine
    Two looks, each in its own sheet under src/themes/ (only the active one
-   is switched on — see src/utils/themeSheets.ts):
+   matches, scoped by data-theme — see src/utils/themeSheets.ts):
    1. material -> Material Design 3 (tonal surfaces, shapes, ripples)
    2. liquid   -> Apple Liquid Glass (iOS 26): clear lenses with a bright
                   rim over colourful background light
