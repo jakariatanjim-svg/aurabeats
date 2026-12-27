@@ -27,7 +27,7 @@ const AHEAD = 60; // seconds kept loaded in front of the playhead
 // playing in the background (app minimised) with fewer requests
 const AHEAD_SOUND = 300;
 const BEHIND = 30; // seconds kept behind it
-const MAX_REQ = 8 * 1024 * 1024; // YouTube slows single requests past ~10 MB
+const MAX_REQ = 4 * 1024 * 1024; // YouTube slows single requests past ~10 MB; smaller pieces also append more smoothly
 
 /** Set once the server has refused a piece request: don't try again this visit. */
 let refused = false;
