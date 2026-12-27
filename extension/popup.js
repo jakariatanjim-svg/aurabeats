@@ -44,13 +44,20 @@ function signedOut() {
   $("yt-text").textContent = "Sign in on YouTube";
 }
 
-chrome.runtime.sendMessage({ kind: "status" }, (r) => {
-  if (chrome.runtime.lastError || !r || !r.signedIn) return signedOut();
+// sendMessage with a timeout: a stuck worker must not strand the skeleton
+const send = (msg, ms = 8000) =>
+  Promise.race([
+    chrome.runtime.sendMessage(msg),
+    new Promise((_, rej) => setTimeout(() => rej(new Error("timeout")), ms)),
+  ]).catch(() => null);
+
+(async () => {
+  const r = await send({ kind: "status" });
+  if (!r || !r.signedIn) return signedOut();
   setStatus("ok", "Connected to YouTube");
   $("yt").href = ADD;
-  chrome.runtime.sendMessage({ kind: "accounts" }, (res) => {
-    const list = (!chrome.runtime.lastError && res && res.accounts) || [];
-    $("accounts").replaceChildren(...list.map(accountRow));
-    if (list.length > 1) setStatus("ok", `Connected · ${list.length} accounts`);
-  });
-});
+  const res = await send({ kind: "accounts" });
+  const list = (res && res.accounts) || [];
+  $("accounts").replaceChildren(...list.map(accountRow));
+  if (list.length > 1) setStatus("ok", `Connected · ${list.length} accounts`);
+})();
