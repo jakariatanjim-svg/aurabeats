@@ -7,6 +7,7 @@ import { useEffect, useImperativeHandle, useRef, useState, type Ref } from "reac
 import { storage } from "@/utils/storage";
 import { getVideo } from "@/services/video/api";
 import { audioFor, type StreamSet } from "@/services/video/types";
+import { getVideoSettings } from "@/services/video/settings";
 import { attachHls } from "./hls";
 
 import type { ChunkTrack } from "./chunked";
@@ -254,7 +255,7 @@ export function EmbedShort({ id, muted, volume = 1, onState, ref }: ShortPlayerP
 /* ----------------------------------- app ---------------------------------- */
 
 type Pick = { hls: string } | { src: string } | { video: ChunkTrack; audio: ChunkTrack } | null;
-type Level = { height: number; pick: Exclude<Pick, null> };
+type Level = { height: number; avc: boolean; pick: Exclude<Pick, null> };
 
 /** Playable heights, best first: picture + sound files, else single files; HLS last. */
 function levelsOf(s: StreamSet): Level[] {
@@ -276,15 +277,31 @@ function levelsOf(s: StreamSet): Level[] {
   }
   for (const m of s.muxed) {
     const h = lv(m);
-    if (h && !byH.has(h)) byH.set(h, { height: h, avc: true, pick: { src: m.url } });
+    if (h && !byH.has(h)) byH.set(h, { height: h, avc: /avc1/.test(m.mime), pick: { src: m.url } });
   }
   const out: Level[] = [...byH.values()].sort((a, b) => b.height - a.height);
-  if (!out.length && s.hls) out.push({ height: 0, pick: { hls: s.hls } });
+  if (!out.length && s.hls) out.push({ height: 0, avc: false, pick: { hls: s.hls } });
   return out;
 }
 
-/** Auto: the best level up to 1080p (a Short fills a phone screen). */
-const autoLevel = (l: Level[]) => l.find((x) => x.height <= 1080) ?? l[l.length - 1];
+/**
+ * Auto: the best hardware-decoded (H.264) level up to 1080p — a Short
+ * fills a phone screen, and AV1/VP9 can end up software-decoded, which
+ * heats the phone. Data-saver, slow connections and very low-memory
+ * phones start lower, like the main player; a manual pick still wins.
+ */
+const autoLevel = (l: Level[]) => {
+  const nav = navigator as Navigator & { deviceMemory?: number };
+  const conn = (nav as Navigator & { connection?: { saveData?: boolean; effectiveType?: string; type?: string } }).connection;
+  let cap = 1080;
+  if (conn?.saveData || (getVideoSettings().dataSaver && conn?.type === "cellular")) cap = 480;
+  else if (/2g/.test(conn?.effectiveType ?? "")) cap = 360;
+  else if (conn?.effectiveType === "3g") cap = 480;
+  else if (nav.deviceMemory && nav.deviceMemory <= 2) cap = 720;
+  const under = l.filter((x) => x.height <= cap);
+  const pool = under.length ? under : l;
+  return pool.find((x) => x.avc) ?? pool[0];
+};
 
 export function NativeShort({ id, muted, volume = 1, onState, ref }: ShortPlayerProps) {
   const v = useRef<HTMLVideoElement>(null);
