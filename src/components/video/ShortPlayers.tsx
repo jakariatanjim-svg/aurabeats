@@ -13,6 +13,7 @@ import { attachHls } from "./hls";
 import type { ChunkTrack } from "./chunked";
 import { chunkedOk, useChunkedSrc } from "./useChunked";
 import { loadYT, YT_ERRORS, YTState, type YTPlayer } from "./yt";
+import { allowAutoplay, createEmbedFrame } from "./embedFrame";
 
 export interface ShortChoice {
   id: string;
@@ -79,16 +80,21 @@ export function EmbedShort({ id, muted, volume = 1, onState, ref }: ShortPlayerP
     let alive = true;
     let probed = false;
     let timer: ReturnType<typeof setInterval> | undefined;
-    // our own iframe with autoplay allowed before the frame loads, so a
+    let stopAllow: (() => void) | undefined;
+    // our own frame with the autoplay permission before it loads, so a
     // Short opened by a swipe/click starts with sound (see YouTubeDock)
-    const el = document.createElement("iframe");
-    el.setAttribute("allow", "autoplay; encrypted-media; picture-in-picture; fullscreen");
-    el.setAttribute("referrerpolicy", "strict-origin-when-cross-origin");
-    el.tabIndex = -1;
-    el.style.width = "100%";
-    el.style.height = "100%";
-    el.style.border = "0";
+    const el = createEmbedFrame(id, {
+      autoplay: 1,
+      controls: 0,
+      rel: 0,
+      playsinline: 1,
+      iv_load_policy: 3,
+      disablekb: 1,
+      fs: 0,
+      cc_load_policy: 0,
+    });
     host.current?.appendChild(el);
+    stopAllow = allowAutoplay(host.current);
     loadYT()
       .then((YT) => {
         if (!alive) return;
@@ -171,6 +177,7 @@ export function EmbedShort({ id, muted, volume = 1, onState, ref }: ShortPlayerP
     return () => {
       alive = false;
       clearInterval(timer);
+      stopAllow?.();
       try {
         p.current?.destroy();
       } catch {

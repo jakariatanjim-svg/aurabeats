@@ -61,6 +61,7 @@ import type { RouteKey } from "@/routes";
 import { dock, dockRefs, useDock } from "./dock";
 import { getVideoAspect } from "@/services/video/api";
 import { loadYT, QUALITY_WIDTH, qualityLabel, qualityTag, YT_ERRORS, YTState, type YTPlayer } from "./yt";
+import { allowAutoplay, createEmbedFrame } from "./embedFrame";
 
 const Q_ORDER = ["tiny", "small", "medium", "large", "hd720", "hd1080", "hd1440", "hd2160", "hd2880", "highres"];
 const qRank = (q: string) => Q_ORDER.indexOf(q);
@@ -208,22 +209,29 @@ function DockPlayer({ navigate, musicBar }: { navigate: (r: RouteKey) => void; m
   useEffect(() => {
     let alive = true;
     let p: YTPlayer | null = null;
+    let stopAllow: (() => void) | undefined;
     loadYT()
       .then((YT) => {
         if (!alive || !hostRef.current) return;
-        // Hand the API our own iframe with autoplay already allowed: the
-        // permission is decided when the frame loads, so setting it in
-        // onReady was too late and every video started muted. With the
-        // click that opened it still counting as activation, a video now
-        // starts with sound straight away.
-        const el = document.createElement("iframe");
-        el.setAttribute("allow", "autoplay; encrypted-media; picture-in-picture; fullscreen");
-        el.setAttribute("referrerpolicy", "strict-origin-when-cross-origin");
-        el.tabIndex = -1;
-        el.style.width = "100%";
-        el.style.height = "100%";
-        el.style.border = "0";
+        // Hand the API our own frame: the browser reads the autoplay
+        // permission when the frame loads, so a frame the API builds later
+        // can only ask for it too late and every video starts muted. With
+        // the click that opened it still counting as activation, a video
+        // now starts with sound straight away.
+        const start = Math.floor(dock.get().startAt);
+        const el = createEmbedFrame(dock.get().id!, {
+          autoplay: 1,
+          controls: 0, // our own controls only
+          rel: 0,
+          playsinline: 1,
+          iv_load_policy: 3,
+          disablekb: 1,
+          fs: 0,
+          cc_load_policy: 0,
+          ...(start > 0 ? { start } : {}),
+        });
         hostRef.current.appendChild(el);
+        stopAllow = allowAutoplay(hostRef.current);
         p = new YT.Player(el, {
           host: "https://www.youtube-nocookie.com",
           videoId: dock.get().id!,
@@ -294,6 +302,7 @@ function DockPlayer({ navigate, musicBar }: { navigate: (r: RouteKey) => void; m
     return () => {
       alive = false;
       readyRef.current = false;
+      stopAllow?.();
       try {
         (playerRef.current ?? p)?.destroy();
       } catch {
