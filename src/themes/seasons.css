@@ -53,7 +53,12 @@
   height: 16px;
   pointer-events: none;
   border-radius: inherit;
-  background: url("/snow-cap.svg") top center / 100% 16px no-repeat;
+  /* The gradient underlay fills the whole strip, so the snow reaches the
+     button's rounded corners instead of stopping short of them (the SVG
+     alone is thin at its ends and left a floating gap at both corners). */
+  background:
+    url("/snow-cap.svg") top center / 100% 16px no-repeat,
+    linear-gradient(180deg, #ffffff 0%, #f2faff 38%, rgb(211 236 255 / 0.6) 68%, transparent 100%) top center / 100% 16px no-repeat;
 }
 [data-season="winter"] .ab-primary::before {
   height: 11px; /* keep the play/pause glyph clear */
@@ -99,7 +104,9 @@
   border-radius: inherit;
   border-bottom-left-radius: 0;
   border-bottom-right-radius: 0;
-  background: url("/snow-drape.svg") top center / 100% 18px no-repeat;
+  background:
+    url("/snow-drape.svg") top center / 100% 18px no-repeat,
+    linear-gradient(180deg, #ffffff 0%, #f2faff 42%, rgb(227 242 254 / 0.55) 70%, transparent 100%) top center / 100% 18px no-repeat;
 }
 
 /* The mini player wears the full draped cap: chunky powder with melting
@@ -114,11 +121,18 @@
   height: 21px;
   pointer-events: none;
   border-radius: inherit;
-  background: url("/snow-drape.svg") top center / 100% 21px no-repeat;
+  /* Gradient underlay under the drape: fills the rounded corners so the
+     cap sits on the bar at both ends instead of floating off them. */
+  background:
+    url("/snow-drape.svg") top center / 100% 21px no-repeat,
+    linear-gradient(180deg, #ffffff 0%, #f2faff 40%, rgb(227 242 254 / 0.55) 72%, transparent 100%) top center / 100% 21px no-repeat;
 }
 /* Phones: the bar is short, so a slimmer cap keeps the progress line clear. */
 @media (max-width: 767px) {
-  [data-season="winter"] .ab-playerbar::after { height: 14px; }
+  [data-season="winter"] .ab-playerbar::after {
+    height: 14px;
+    background-size: 100% 14px, 100% 14px;
+  }
 }
 
 [data-season="winter"] :is(.ab-sidebar, .ab-navbar, .blur-panel):not(.ab-playerbar) {
