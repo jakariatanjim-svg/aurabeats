@@ -1,8 +1,8 @@
 import { Fragment, useMemo, useRef, useState } from "react";
-import { Bookmark, Clock, History, Sparkles, Rss, Trash2, Users, X } from "lucide-react";
+import { Bookmark, Clock, Flame, History, Sparkles, Rss, Trash2, Users, X } from "lucide-react";
 import { useFeed } from "@/hooks/useFeed";
 import { useVideoLibrary, videoLibrary } from "@/hooks/useVideoLibrary";
-import { followingFeed, recommendedVideos } from "@/services/video/api";
+import { followingFeed, getTrending, recommendedVideos } from "@/services/video/api";
 import type { VideoItem } from "@/services/video/types";
 import { Avatar, VideoCard, VideoGrid, VideoGridSkeleton, VideoRow } from "@/components/video/VideoCards";
 import { Button, Chip, SectionHeader } from "@/components/ui";
@@ -133,14 +133,42 @@ function LocalHome({ onNavigate }: { onNavigate: (r: RouteKey) => void }) {
           )}
         </section>
       )}
-      {seeds.length === 0 && ids.length === 0 && (
-        <EmptyState
-          title="Try searching to get started"
-          hint="Your home feed is built only from videos you watch and channels you follow."
-          action={<Button onClick={openSearch}>Search</Button>}
-        />
-      )}
+      {seeds.length === 0 && ids.length === 0 && <TrendingStarter />}
     </div>
+  );
+}
+
+/**
+ * A fresh guest sees real videos right away: today's public trending list,
+ * with the follow-channels hint kept underneath. Without this the page was a
+ * dead end — the feed is built only from watches and follows, and a new
+ * visitor has neither.
+ */
+function TrendingStarter() {
+  const progress = useProgress();
+  const trend = useFeed<VideoItem[]>("video:trending", () => getTrending(), { ttl: 30 * 60 * 1000 });
+  return (
+    <section>
+      <SectionHeader title="Trending now" icon={<Flame className="h-5 w-5 text-accent" />} />
+      {trend.data?.length ? (
+        <VideoGrid>
+          {trend.data.slice(0, 16).map((v) => (
+            <VideoCard key={v.id} v={v} progress={progress.get(v.id)} />
+          ))}
+        </VideoGrid>
+      ) : trend.error ? (
+        <ErrorState message={trend.error} onRetry={trend.refresh} />
+      ) : (
+        <VideoGridSkeleton />
+      )}
+      <section className="blur-panel mt-8 flex items-start gap-3 rounded-2xl p-4">
+        <Users className="mt-0.5 h-5 w-5 shrink-0 text-accent" />
+        <p className="text-[13px] leading-relaxed text-ink2">
+          <b className="text-ink">Follow channels</b> to see their newest videos here — saved on this device, no account needed.
+          Tap <b className="text-ink">Follow</b> under any video or on a channel page.
+        </p>
+      </section>
+    </section>
   );
 }
 
