@@ -15,7 +15,6 @@ export function createEmbedFrame(videoId: string, vars: Record<string, string | 
   q.set("origin", window.location.origin);
   for (const [k, v] of Object.entries(vars)) q.set(k, String(v));
   const el = document.createElement("iframe");
-  el.type = "text/html";
   el.title = "YouTube player";
   el.setAttribute("allow", "autoplay; encrypted-media; picture-in-picture; fullscreen");
   el.setAttribute("referrerpolicy", "strict-origin-when-cross-origin");
