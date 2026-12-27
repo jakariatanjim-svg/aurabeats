@@ -52,3 +52,28 @@ export function refreshPins() {
   current = read();
   emit();
 }
+
+/**
+ * Sidebar pins hand their target over to the library screen: tapping a pinned
+ * playlist anywhere opens it directly, no tab hunting. The library consumes
+ * the request on mount (or as soon as it appears, if it is already open).
+ */
+let pendingOpen: PinId | null = null;
+const openListeners = new Set<() => void>();
+
+export function requestPinOpen(id: PinId) {
+  pendingOpen = id;
+  openListeners.forEach((l) => l());
+}
+export function clearPinOpen() {
+  pendingOpen = null;
+}
+export function getPinOpen(): PinId | null {
+  return pendingOpen;
+}
+export function subscribePinOpen(f: () => void) {
+  openListeners.add(f);
+  return () => {
+    openListeners.delete(f);
+  };
+}

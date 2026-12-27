@@ -24,7 +24,7 @@ import { useVideoLibrary } from "@/hooks/useVideoLibrary";
 import { useYtSession } from "@/services/yt/session";
 import { useSavedSongs } from "@/hooks/useSavedSongs";
 import { Clapperboard, ThumbsUp } from "lucide-react";
-import { getPins, refreshPins, subscribePins, togglePin, type PinId } from "@/services/yt/pins";
+import { getPins, refreshPins, requestPinOpen, subscribePins, togglePin } from "@/services/yt/pins";
 import { useYtSubscriptions } from "@/services/yt/library";
 import { cn } from "@/utils/cn";
 import { usePlayer } from "@/hooks/usePlayer";
@@ -56,8 +56,6 @@ const VIDEO_YOU: NavItem[] = [
   { key: "video-liked", label: "Liked videos", icon: ThumbsUp },
   { key: "video-subs", label: "Subscriptions", icon: Rss },
 ];
-
-const pinRoute = (id: PinId): RouteKey => (id === "later" ? "video-later" : id === "liked" ? "video-liked" : id === "history" ? "video-history" : "video-playlists");
 
 const VIDEO_COLLECTION: NavItem[] = [
   { key: "settings", label: "Settings", icon: Settings },
@@ -249,11 +247,16 @@ export const Sidebar = memo(function Sidebar({
                       <div key={p.id} className="flex items-center gap-0.5 pr-1">
                         <button
                           type="button"
-                          onClick={() => onNavigate(pinRoute(p.id))}
-                          data-active={route === pinRoute(p.id) ? "true" : undefined}
+                          onClick={() => {
+                            // The library screen consumes this and opens the
+                            // pinned playlist (or tab) directly.
+                            requestPinOpen(p.id);
+                            onNavigate("video-playlists");
+                          }}
+                          data-active={route === "video-playlists" ? "true" : undefined}
                           className={cn(
                             "ab-nav-item focus-ring flex min-w-0 flex-1 items-center gap-2 rounded-xl px-2 py-1.5 text-left transition-colors duration-150 hover:bg-ink/[0.06]",
-                            route === pinRoute(p.id) && "bg-ink/[0.08]",
+                            route === "video-playlists" && "bg-ink/[0.08]",
                           )}
                         >
                           <Pin className="h-3.5 w-3.5 shrink-0 text-ink3" />

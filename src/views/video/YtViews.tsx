@@ -4,7 +4,7 @@
  */
 import { Fragment, useEffect, useMemo, useState, useSyncExternalStore, type ReactNode } from "react";
 import { ArrowLeft, Bookmark, Clock, ListVideo, Pin, PinOff, Play, Plus, Shuffle, ThumbsUp, UserRound, X } from "lucide-react";
-import { getPins, togglePin, subscribePins, type PinId } from "@/services/yt/pins";
+import { clearPinOpen, getPinOpen, getPins, togglePin, subscribePinOpen, subscribePins, type PinId } from "@/services/yt/pins";
 import { useVideoLibrary } from "@/hooks/useVideoLibrary";
 import { dropYtLists, useYtPaged } from "@/hooks/useYtPaged";
 import { usePlayer } from "@/hooks/usePlayer";
@@ -386,6 +386,16 @@ export function YtLibrary({ initialTab = "history", onNavigate }: { initialTab?:
       setOpenPl({ id: id.slice(3), title: pinTitle(id), videos: [], playlists: [] } as YtPlaylist);
     } else open(pinTab(id));
   };
+
+  // A sidebar pin click hands its target over here — consume it whether the
+  // library is mounting fresh or already open behind the click.
+  const pendingReq = useSyncExternalStore(subscribePinOpen, getPinOpen, getPinOpen);
+  useEffect(() => {
+    if (!pendingReq) return;
+    openPin(pendingReq);
+    clearPinOpen();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pendingReq]);
 
   const chip = (t: Tab, icon: ReactNode, label: string) => (
     <Chip active={tab === t && !openPl} onClick={() => open(t)}>
