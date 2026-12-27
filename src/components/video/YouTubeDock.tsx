@@ -62,6 +62,7 @@ import { dock, dockRefs, useDock } from "./dock";
 import { getVideoAspect } from "@/services/video/api";
 import { loadYT, QUALITY_WIDTH, qualityLabel, qualityTag, YT_ERRORS, YTState, type YTPlayer } from "./yt";
 import { allowAutoplay, createEmbedFrame } from "./embedFrame";
+import { useWatchProgress, watchProgress } from "@/services/video/progress";
 
 const Q_ORDER = ["tiny", "small", "medium", "large", "hd720", "hd1080", "hd1440", "hd2160", "hd2880", "highres"];
 const qRank = (q: string) => Q_ORDER.indexOf(q);
@@ -637,6 +638,23 @@ function DockPlayer({ navigate, musicBar }: { navigate: (r: RouteKey) => void; m
     }, 250);
     return () => clearInterval(iv);
   }, [ready, call]);
+
+  // The account's own bar can arrive after the player started: continue from
+  // there when the video hasn't really begun yet.
+  const synced = useWatchProgress(dock.get().id ?? "");
+  useEffect(() => {
+    if (!synced || synced.source !== "youtube") return;
+    const p = playerRef.current;
+    const id = dock.get().id;
+    if (!p || !id || !readyRef.current) return;
+    try {
+      if (p.getCurrentTime() > 3) return; // already playing
+      const at = watchProgress.resumeAt(id, p.getDuration());
+      if (at > 15) p.seekTo(at, true);
+    } catch {
+      /* not ready yet */
+    }
+  }, [synced]);
 
   // Repeat: the same video again and again; stays on across videos until
   // the page is closed.

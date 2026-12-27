@@ -66,6 +66,12 @@ export function WatchView({ id, onNavigate }: { id: string; onNavigate: (r: Rout
   const lastSave = useRef(0);
   const lastT = useRef(0);
 
+  // The account's own bars (the red ones YouTube keeps) — fresh ones for
+  // this video, so a video watched on youtube.com continues where it stopped.
+  useEffect(() => {
+    void syncAccountProgress();
+  }, [id]);
+
   // App: ad-free streams (on-device, then servers). Reloads on server switch.
   useEffect(() => {
     if (embed) return;
