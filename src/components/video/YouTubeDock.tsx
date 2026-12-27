@@ -355,6 +355,7 @@ function DockPlayer({ navigate, musicBar }: { navigate: (r: RouteKey) => void; m
       unmuteAt.current = Date.now();
     }
     soundTest.current = null;
+    ranWithSound.current = false;
     call("loadVideoById", { videoId: d.id!, startSeconds: Math.floor(d.startAt) });
   }, [d.claim, d.id, d.startAt, call]);
 
@@ -413,7 +414,9 @@ function DockPlayer({ navigate, musicBar }: { navigate: (r: RouteKey) => void; m
   // either is assumed the player tries the same thing muted. If it plays
   // muted, sound was the problem → keep playing muted + show the sound button.
   const unmuteAt = useRef(0);
-  const soundTest = useRef<{ at: number } | null>(null);
+  /** the video really played with sound (only such a video can be refused) */
+  const ranWithSound = useRef(false);
+  const soundTest = useRef<{ at: number; hadSound: boolean } | null>(null);
   const soundBlocks = useRef(0);
   // "Pass-through": a tap on OUR page doesn't give the YouTube frame the right
   // to play sound when the page itself is inside a frame without it (e.g. a
@@ -499,6 +502,11 @@ function DockPlayer({ navigate, musicBar }: { navigate: (r: RouteKey) => void; m
 
       const now = Date.now();
       const isMuted = Boolean(call("isMuted"));
+      // the video really runs with sound → only such a video can be refused
+      if (s === YTState.PLAYING && advancing && !isMuted) {
+        ranWithSound.current = true;
+        soundBlocks.current = 0; // the sound works: old blocks mean nothing
+      }
       const vd = call("getVideoData") as { video_id?: string } | undefined;
       const want = dock.get().id;
       const otherId = Boolean(vd?.video_id && want && vd.video_id !== want);
@@ -515,16 +523,23 @@ function DockPlayer({ navigate, musicBar }: { navigate: (r: RouteKey) => void; m
       if (test) {
         if (s === YTState.PLAYING && advancing) {
           soundTest.current = null;
-          soundBlocks.current += 1;
-          stuck.current.since = 0;
-          recover.current = { since: 0, step: 0, reloaded: recover.current.reloaded };
-          setNeedsUnmute(true);
-          // Our page was already tapped and sound was still refused → the next
-          // tap must reach YouTube's frame itself (once; no loops).
-          const tapped = (navigator as { userActivation?: { hasBeenActive: boolean } }).userActivation?.hasBeenActive ?? soundBlocks.current >= 2;
-          if ((tapped || soundBlocks.current >= 2) && !passTried.current) {
-            passRef.current = true;
-            setPassThrough(true);
+          if (test.hadSound) {
+            soundBlocks.current += 1;
+            stuck.current.since = 0;
+            recover.current = { since: 0, step: 0, reloaded: recover.current.reloaded };
+            setNeedsUnmute(true);
+            // Our page was already tapped and sound was still refused → the next
+            // tap must reach YouTube's frame itself (once; no loops).
+            const tapped = (navigator as { userActivation?: { hasBeenActive: boolean } }).userActivation?.hasBeenActive ?? soundBlocks.current >= 2;
+            if ((tapped || soundBlocks.current >= 2) && !passTried.current) {
+              passRef.current = true;
+              setPassThrough(true);
+            }
+          } else {
+            // the video was still loading: nothing was ever refused, so it
+            // plays with sound again instead of asking for a tap
+            stuck.current.tested = true;
+            if (!needsUnmuteRef.current) call("unMute");
           }
         } else if (now - test.at > 2500) {
           soundTest.current = null; // muted didn't help: not a sound problem
@@ -535,14 +550,19 @@ function DockPlayer({ navigate, musicBar }: { navigate: (r: RouteKey) => void; m
       // 2) Start one when the video froze with sound on: "playing" but the clock
       //    stands still, or paused by itself right after sound was switched on.
       const frozen = s === YTState.PLAYING && !advancing && !otherId;
+      // The sound was just asked for: the player is still thinking about it.
+      const settling = now - unmuteAt.current < 2500;
       const pausedAfterUnmute =
-        (s === YTState.PAUSED || s === YTState.UNSTARTED || s === YTState.CUED) && now - unmuteAt.current < 4000;
+        !settling &&
+        (s === YTState.PAUSED || s === YTState.UNSTARTED || s === YTState.CUED) &&
+        now - unmuteAt.current < 8000 &&
+        ranWithSound.current;
       if (!soundTest.current && !isMuted && !needsUnmuteRef.current && wantPlay.current && !errRef.current && !adRef.current) {
         const frozenFor = frozen ? (stuck.current.since ? now - stuck.current.since : 0) : 0;
         if ((frozen && frozenFor > 1500 && !stuck.current.tested) || (pausedAfterUnmute && !advancing)) {
           call("mute");
           call("playVideo");
-          soundTest.current = { at: now };
+          soundTest.current = { at: now, hadSound: ranWithSound.current };
         }
       }
 
