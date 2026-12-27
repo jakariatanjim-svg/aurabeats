@@ -1,6 +1,12 @@
 import type { Track } from "@/types";
 
 const HOSTS = [
+  // Verified serving fresh 2026 songs with playable stream URLs (Dec 2026).
+  "https://jiosaavn-api-taupe-phi.vercel.app",
+  // saavn.sumit.co answers 500 since Nov 2026 (upstream issue #188) and the
+  // JioSaavn WAF silently empties results on cloud IPs (issue #183), so the
+  // mirrors below may return valid-but-empty pages; the race takes whichever
+  // mirror actually answers with results.
   "https://saavn.sumit.co",
   "https://jiosaavn-api-liart-three.vercel.app",
   "https://jiosaavn-api-sumit.vercel.app",
@@ -13,6 +19,30 @@ async function raceFetch<T>(path: string): Promise<T> {
   return new Promise((resolve, reject) => {
     let done = false;
     let failed = 0;
+    // The JioSaavn WAF sometimes answers cloud mirrors with a valid but EMPTY
+    // results page (issue #183). An empty answer must not win the race over a
+    // slower mirror that actually has the songs — remember it as a fallback
+    // and keep waiting for one with results.
+    let fallback: T | null = null;
+
+    const finish = (value: T) => {
+      if (done) return;
+      done = true;
+      clearTimeout(timer);
+      controllers.forEach((c) => c.abort());
+      resolve(value);
+    };
+    const settle = () => {
+      if (done) return;
+      if (fallback !== null) return finish(fallback);
+      done = true;
+      clearTimeout(timer);
+      reject(new Error("All JioSaavn mirrors failed"));
+    };
+    const softFail = () => {
+      failed++;
+      if (failed >= HOSTS.length && !done) settle();
+    };
 
     HOSTS.forEach((host, i) => {
       fetch(`${host}${path}`, {
@@ -21,21 +51,15 @@ async function raceFetch<T>(path: string): Promise<T> {
       })
         .then(async (res) => {
           if (!res.ok) throw new Error(`${res.status}`);
-          const data = await res.json();
-          if (done) return;
-          done = true;
-          clearTimeout(timer);
-          controllers.forEach((c, j) => { if (j !== i) c.abort(); });
-          resolve(data as T);
-        })
-        .catch(() => {
-          failed++;
-          if (failed >= HOSTS.length && !done) {
-            done = true;
-            clearTimeout(timer);
-            reject(new Error("All JioSaavn mirrors failed"));
+          const data = (await res.json()) as T;
+          const results = (data as unknown as { data?: { results?: unknown[] } } | undefined)?.data?.results;
+          if (Array.isArray(results) && results.length > 0) finish(data);
+          else {
+            if (fallback === null) fallback = data;
+            softFail();
           }
-        });
+        })
+        .catch(softFail);
     });
   });
 }
