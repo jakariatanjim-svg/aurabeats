@@ -183,6 +183,11 @@ function DockPlayer({ navigate, musicBar }: { navigate: (r: RouteKey) => void; m
   // Did WE (the user, music starting…) pause it? Anything else that stops
   // the video is a stall the player recovers from by itself.
   const wantPlay = useRef(true);
+  // The picture has to start even when the browser refuses the sound. These
+  // keep the attempt in view: when the last play request went out and whether
+  // the video already plays muted because of it.
+  const askAt = useRef(0);
+  const mutedPlay = useRef(false);
   const call = useCallback((fn: keyof YTPlayer, ...args: unknown[]): unknown => {
     const p = playerRef.current;
     if (!p || !readyRef.current) return undefined;
@@ -356,6 +361,8 @@ function DockPlayer({ navigate, musicBar }: { navigate: (r: RouteKey) => void; m
     }
     soundTest.current = null;
     ranWithSound.current = false;
+    askAt.current = 0;
+    mutedPlay.current = false;
     call("loadVideoById", { videoId: d.id!, startSeconds: Math.floor(d.startAt) });
   }, [d.claim, d.id, d.startAt, call]);
 
@@ -547,6 +554,32 @@ function DockPlayer({ navigate, musicBar }: { navigate: (r: RouteKey) => void; m
           soundTest.current = null; // muted didn't help: not a sound problem
           stuck.current.tested = true;
           if (!needsUnmuteRef.current) call("unMute");
+        }
+      }
+      // 1b) The picture must start even when the browser refuses the sound.
+      //     The data is here, the player was asked to play and nothing moves:
+      //     the sound was the blocker. Play muted now and ask for a tap.
+      //     Before the data is there it is a slow connection — muting then
+      //     would take the sound away from a video that deserves it.
+      if (!mutedPlay.current && !startedRef.current && !adRef.current && !errRef.current && wantPlay.current && !needsUnmuteRef.current) {
+        const idleNow = s === YTState.UNSTARTED || s === YTState.CUED || s === YTState.PAUSED;
+        if (idleNow) {
+          if (loadedFrac > 0.85) {
+            if (!askAt.current) {
+              askAt.current = now;
+              call("playVideo"); // the data is here now: ask again, with sound
+            } else if (now - askAt.current > 800) {
+              call("mute");
+              call("playVideo");
+              mutedPlay.current = true;
+              setNeedsUnmute(true);
+            }
+          } else if (now - askAt.current > 1500) {
+            askAt.current = now;
+            call("playVideo"); // keep asking; the data isn't there yet
+          }
+        } else {
+          askAt.current = 0;
         }
       }
       // 2) Start one when the video froze with sound on: "playing" but the clock
