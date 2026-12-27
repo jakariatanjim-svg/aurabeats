@@ -46,6 +46,8 @@ import {
   Languages,
   Volume2,
   VolumeX,
+  ChevronUp,
+  X,
 } from "lucide-react";
 import { cn } from "@/utils/cn";
 import { formatTime } from "@/utils/format";
@@ -153,6 +155,9 @@ export function VideoPlayer({ details, startAt = 0, musicPlaying, onPlayStart, o
   const [muted, setMuted] = useState(false);
   const [audioOnly, setAudioOnly] = useState(false);
   const [menu, setMenu] = useState(false);
+  // "In this video": the chapter list panel (YouTube keeps it behind the
+  // chapter name button, not permanently under the player)
+  const [chaptersOpen, setChaptersOpen] = useState(false);
   // The menu closes on any tap outside it, like YouTube; a tap on the video
   // then only closes it (no play/pause, no controls flip).
   useEffect(() => {
@@ -1379,7 +1384,7 @@ export function VideoPlayer({ details, startAt = 0, musicPlaying, onPlayStart, o
   const pct = duration ? (shown / duration) * 100 : 0;
   const bufPct = duration ? Math.min(100, (buffered / duration) * 100) : 0;
   // (phones: the end screen stands alone until tapped, like the YouTube app)
-  const showUi = !mini && !inPip && (controls || (!playing && !(ended && touchUi)));
+  const showUi = !mini && !inPip && (controls || chaptersOpen || (!playing && !(ended && touchUi)));
   const curChapter = chapterAt(extras.chapters, scrub ?? time);
 
   return (
@@ -1640,8 +1645,20 @@ export function VideoPlayer({ details, startAt = 0, musicPlaying, onPlayStart, o
               `${formatTime(shown)} / ${formatTime(duration)}`
             )}
           </span>
-          {curChapter && (
-            <span className="hidden min-w-0 truncate text-xs font-semibold text-white/80 sm:inline">• {curChapter.title}</span>
+          {curChapter && extras.chapters.length > 1 && (
+            <button
+              type="button"
+              aria-label="In this video"
+              aria-expanded={chaptersOpen}
+              onClick={() => {
+                setChaptersOpen((o) => !o);
+                poke();
+              }}
+              className="flex min-w-0 items-center gap-1 rounded-full px-1.5 py-0.5 text-xs font-semibold text-white/80 transition hover:bg-white/15 hover:text-white"
+            >
+              <span className="min-w-0 truncate">• {curChapter.title}</span>
+              <ChevronUp className={cn("h-3.5 w-3.5 shrink-0 transition-transform", chaptersOpen && "rotate-180")} />
+            </button>
           )}
           <span className="flex-1" />
           {!details.live && !mini && !touchUi && <AutoplaySwitch />}
@@ -1675,6 +1692,43 @@ export function VideoPlayer({ details, startAt = 0, musicPlaying, onPlayStart, o
           </CtlBtn>
         </div>
       </div>
+
+      {chaptersOpen && extras.chapters.length > 1 && (
+        <div data-chapters-panel className="absolute inset-y-0 right-0 z-20 flex w-72 max-w-[85%] animate-fade-in flex-col bg-black/85 backdrop-blur-md">
+          <div className="flex items-center justify-between px-3 pt-3 pb-2">
+            <p className="text-sm font-bold">In this video</p>
+            <button type="button" aria-label="Close chapters" onClick={() => setChaptersOpen(false)} className="rounded-full p-1.5 transition hover:bg-white/15">
+              <X className="h-4 w-4" />
+            </button>
+          </div>
+          <div className="min-h-0 flex-1 overflow-y-auto px-2 pb-2">
+            {extras.chapters.map((c) => (
+              <button
+                key={c.t}
+                type="button"
+                onClick={() => {
+                  seek(c.t);
+                  if (master()?.paused) void playBoth();
+                  setChaptersOpen(false);
+                }}
+                className={cn("flex w-full items-center gap-2.5 rounded-lg p-1.5 text-left transition hover:bg-white/15", curChapter?.t === c.t && "bg-white/15")}
+              >
+                <img
+                  src={c.thumb ?? `https://i.ytimg.com/vi/${details.id}/mqdefault.jpg`}
+                  alt=""
+                  referrerPolicy="no-referrer"
+                  loading="lazy"
+                  className="aspect-video w-24 shrink-0 rounded-md object-cover"
+                />
+                <span className="min-w-0">
+                  <span className={cn("line-clamp-2 text-[13px] font-semibold", curChapter?.t === c.t ? "text-accent" : "text-white")}>{c.title}</span>
+                  <span className="mt-0.5 block text-[11px] font-semibold text-white/60 tabular-nums">{formatTime(c.t)}</span>
+                </span>
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
 
       {menu && (
         <div

@@ -24,7 +24,7 @@ import { Comments } from "@/components/video/Comments";
 import { getPlayerExtras, getWatchExtras, watchExtrasAvailable, type WatchExtras } from "@/services/yt/watch";
 import { deviceExtractionAvailable } from "@/services/video/innertube";
 import { useExtension } from "@/services/yt/extension";
-import { chaptersFromDescription, requestSeek, setVideoExtras, type Chapter } from "@/components/video/videoExtras";
+import { chaptersFromDescription, setVideoExtras } from "@/components/video/videoExtras";
 import { routeToPath, type RouteKey } from "@/routes";
 import { ShareSheet, shareNative } from "@/components/ShareSheet";
 import { OpenIn } from "@/components/OpenIn";
@@ -418,8 +418,6 @@ export function WatchView({ id, onNavigate }: { id: string; onNavigate: (r: Rout
                 </Button>
               </div>
 
-              {chapters.length > 0 && <Chapters list={chapters} id={id} />}
-
               {(info.description || info.snippet) ? (
                 <button
                   type="button"
@@ -553,32 +551,4 @@ function Linkified({ text }: { text: string }) {
   );
 }
 
-/** "In this video": the chapters, tap one to jump there. */
-function Chapters({ list, id }: { list: Chapter[]; id: string }) {
-  return (
-    <section>
-      <p className="mb-2 text-sm font-bold text-ink">In this video</p>
-      <div className="-mx-4 flex gap-2.5 overflow-x-auto px-4 pb-1 [scrollbar-width:none] sm:mx-0 sm:px-0 [&::-webkit-scrollbar]:hidden">
-        {list.map((c) => (
-          <button
-            key={c.t}
-            type="button"
-            onClick={() => requestSeek(c.t)}
-            className="blur-panel w-40 shrink-0 overflow-hidden rounded-xl text-left transition hover:brightness-110"
-          >
-            <img
-              src={c.thumb ?? `https://i.ytimg.com/vi/${id}/mqdefault.jpg`}
-              alt=""
-              referrerPolicy="no-referrer"
-              className="aspect-video w-full object-cover"
-            />
-            <span className="block p-2">
-              <span className="line-clamp-2 text-xs font-bold text-ink">{c.title}</span>
-              <span className="mt-0.5 block text-[11px] font-semibold text-accent">{formatTime(c.t)}</span>
-            </span>
-          </button>
-        ))}
-      </div>
-    </section>
-  );
-}
+
