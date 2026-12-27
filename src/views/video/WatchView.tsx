@@ -5,7 +5,7 @@ import { requestVideoDownload } from "@/services/videoDownload";
 import { ChevronDown, Download, ExternalLink, RefreshCw, Share2, ShieldCheck } from "lucide-react";
 import { FollowButton, LikeButton, SaveButton } from "@/components/video/YtActions";
 import { cn } from "@/utils/cn";
-import { formatCount, formatTime, relativeTime } from "@/utils/format";
+import { formatCount, relativeTime } from "@/utils/format";
 import { usePlayer } from "@/hooks/usePlayer";
 import { useVideoLibrary, videoLibrary } from "@/hooks/useVideoLibrary";
 import { findInSearch, getVideo, getVideoInfo, getVideoMeta, mergeInfo, relatedFallback, relatedFor } from "@/services/video/api";
