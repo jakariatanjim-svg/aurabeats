@@ -79,7 +79,15 @@ export function EmbedShort({ id, muted, volume = 1, onState, ref }: ShortPlayerP
     let alive = true;
     let probed = false;
     let timer: ReturnType<typeof setInterval> | undefined;
-    const el = document.createElement("div");
+    // our own iframe with autoplay allowed before the frame loads, so a
+    // Short opened by a swipe/click starts with sound (see YouTubeDock)
+    const el = document.createElement("iframe");
+    el.setAttribute("allow", "autoplay; encrypted-media; picture-in-picture; fullscreen");
+    el.setAttribute("referrerpolicy", "strict-origin-when-cross-origin");
+    el.tabIndex = -1;
+    el.style.width = "100%";
+    el.style.height = "100%";
+    el.style.border = "0";
     host.current?.appendChild(el);
     loadYT()
       .then((YT) => {
