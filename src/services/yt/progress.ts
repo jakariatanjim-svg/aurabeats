@@ -9,7 +9,7 @@
 import { useEffect } from "react";
 import { watchProgress, type ProgressEntry } from "@/services/video/progress";
 import { findAll, isObj, parseDuration, text } from "./parse";
-import { call, useYtSession } from "./session";
+import { call, useYtSession, ytSession } from "./session";
 import { extension, extensionRequest, useExtension } from "./extension";
 import { WEB_CLIENT } from "./transport";
 
