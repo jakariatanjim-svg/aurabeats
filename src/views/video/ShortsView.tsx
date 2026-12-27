@@ -62,8 +62,11 @@ export function ShortsView() {
   // YouTube's Clear screen: one tap hides every overlay, another brings them
   // back; paging is blocked while the screen is clear.
   const [clearScreen, setClearScreen] = useState(false);
-  // Mount the player only after the swipe settles, behind the poster.
-  const [settled, setSettled] = useState(true);
+  // The player belongs to the last settled Short and only moves when a
+  // swipe settles elsewhere: aborting a swipe mid-gesture resumes the
+  // current Short instantly instead of reloading it, and the playing
+  // Short is not cut off while the next one is still sliding in.
+  const [shown, setShown] = useState(0);
   const settleTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   useEffect(() => storage.set("shorts:volume", volume), [volume]);
   const src = useRef<ShortsSource | null>(null);
@@ -171,7 +174,6 @@ export function ShortsView() {
     if (clearScreen) return;
     const el = box.current;
     if (!el) return;
-    setSettled(false);
     el.scrollTo({ top: el.scrollTop + dir * el.clientHeight, behavior: "smooth" });
   }, [clearScreen]);
 
@@ -183,10 +185,11 @@ export function ShortsView() {
       setActive(i);
       setSeekFx(null);
     }
-    // The next clip loads only after the swipe settles, not mid-gesture.
-    setSettled(false);
+    // The next clip's player takes over only after the swipe settles;
+    // until then the previous player stays mounted and playing, so a
+    // swipe that turns back never reloads the current Short.
     if (settleTimer.current) clearTimeout(settleTimer.current);
-    settleTimer.current = setTimeout(() => setSettled(true), 90);
+    settleTimer.current = setTimeout(() => setShown(i), 90);
   };
   useEffect(() => () => {
     if (settleTimer.current) clearTimeout(settleTimer.current);
@@ -283,8 +286,8 @@ export function ShortsView() {
             onSkip={skip}
             clearScreen={clearScreen}
             setClearScreen={setClearScreen}
-            settled={settled}
-            handle={i === active && settled ? handle : undefined}
+            play={i === shown}
+            handle={i === shown ? handle : undefined}
             seekFx={i === active ? seekFx : null}
             onSeek={seek}
           />
@@ -392,7 +395,7 @@ function Slide({
   onSkip,
   clearScreen,
   setClearScreen,
-  settled,
+  play,
   handle,
   seekFx,
   onSeek,
@@ -411,12 +414,13 @@ function Slide({
   onSkip: (id: string, channel?: string) => void;
   clearScreen: boolean;
   setClearScreen: (v: boolean) => void;
-  settled: boolean;
+  /** this slide owns the player (last settled Short) */
+  play: boolean;
   handle?: React.RefObject<ShortHandle | null>;
   seekFx: { side: "l" | "r"; secs: number; key: number } | null;
   onSeek: (s: number) => void;
 }) {
-  const mounted = active && settled;
+  const mounted = play;
   const meta = useShortMeta(s, near);
   // Warm only the NEXT Short's streams, and only in idle time: warming
   // every neighbour at once competed with the playing video for network
